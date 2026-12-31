@@ -1,0 +1,18 @@
+[
+  {
+    "token": "test-samira",
+    "worker_id": "W001"
+  },
+  {
+    "token": "test-tom",
+    "worker_id": "W002"
+  },
+  {
+    "token": "test-daan",
+    "worker_id": "W003"
+  },
+  {
+    "token": "test-lotte",
+    "worker_id": "W004"
+  }
+]
