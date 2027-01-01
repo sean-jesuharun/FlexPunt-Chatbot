@@ -11,7 +11,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",
 .wrap{width:min(1080px,92%);margin:auto}
 h1,h2,h3,p,blockquote{margin:0}
 h1,h2,h3{line-height:1.15;letter-spacing:-.035em}
-h1{font-size:clamp(34px,4.2vw,54px);margin-bottom:15px}
+h1{font-size:clamp(34px,4.2vw,54px)}
 h2{font-size:clamp(24px,3vw,32px)}
 h3{font-size:19px;letter-spacing:-.02em}
 a{color:inherit;text-decoration:none}
@@ -22,11 +22,11 @@ header{background:#112940;color:white}
 .top,footer .wrap{justify-content:space-between}
 .top{padding:22px 0;border-bottom:1px solid #ffffff26}
 .brand{font-size:21px;font-weight:700;gap:10px;letter-spacing:-.04em}
-.brand small{font-weight:400;letter-spacing:.02em;font-size:13px;color:#c9d5e1;border-left:1px solid #587084;padding-left:14px;margin-left:5px}
+
 button{font:inherit;cursor:pointer;border:1px solid #ffffff59;background:none;border-radius:7px;color:white;font-size:14px;padding:7px 14px}
 button:hover{background:#ffffff16}
 .hero{display:grid;grid-template-columns:1.16fr 1fr;gap:6%;align-items:center;padding:38px 0 42px}
-.lead{max-width:515px;font-size:18px;color:#dce5ef;line-height:1.55}
+
 .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{border-radius:13px;padding:18px;background:#1e3a54;border:1px solid #37556f}
 .card strong{font-size:19px;letter-spacing:-.02em}
@@ -57,10 +57,14 @@ summary:focus-visible{outline-offset:-3px}
 summary::after{content:"+";font-size:22px;color:var(--blue);justify-self:center}
 details[open] summary::after{content:"−"}
 .ask{display:grid;grid-template-columns:29px 1fr;row-gap:3px;font-weight:600}
-.num,.who,.eyebrow{font-size:12px;font-weight:700;letter-spacing:.075em;text-transform:uppercase;color:var(--blue)}
+.num,.who{font-size:12px;font-weight:700;letter-spacing:.075em;text-transform:uppercase;color:var(--blue)}
 .num{grid-row:span 2;color:#63788d;font-variant-numeric:tabular-nums}
 .expected{color:#354c60}
 .tag{display:inline-block;font-weight:650;border-radius:6px;font-size:13px;padding:4px 10px;background:#e0f5ed;color:var(--teal)}
+.fail{background:#fce4e1;color:#94261e}
+.untested{background:#e8eef3;color:#475a6e}
+.grade .earlier{color:var(--muted)}
+.replies p{font-size:14px;margin-top:7px}
 .partial{color:var(--amber);background:#ffedd2}
 .grade small{display:block;color:var(--amber);font-size:12px;margin-top:4px}
 .grade em{display:none;font-style:normal}
@@ -76,14 +80,11 @@ td:first-child{background:#fafbfd}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
 .box{background:white;padding:22px;border-radius:13px;border:1px solid var(--line);font-size:15px}
 .box h3{margin:6px 0 10px}
-.box p+p{margin-top:10px}
-.choices{background:#112940;color:white;border-radius:16px;padding:29px}
-.choices p{font-size:15px;color:#dfebf5}
-.choices h3{margin-bottom:8px;color:#7ce7cb}
+
 footer{padding:24px 0 36px;font-size:13px;color:var(--muted)}
 footer a{font-weight:600}
 @media(max-width:940px){
-.hero{grid-template-columns:1fr 1fr;gap:3%}.lead{font-size:16px}
+.hero{grid-template-columns:1fr 1fr;gap:3%}
 .grid{grid-template-columns:1fr 1fr 90px 90px 14px;gap:10px;padding-inline:14px}
 .card{padding:13px}.card strong{font-size:16px}
 }
@@ -99,30 +100,35 @@ summary::after{grid-column:3;grid-row:1}.ask{grid-column:1/3}
 .replies,.split{grid-template-columns:1fr;gap:15px}.replies{padding:14px 16px}
 table,tbody,tr,td{display:block}thead{display:none}td{width:auto;padding:12px 16px}
 td::before{content:attr(data-label);display:block;font-size:12px;color:var(--blue);font-weight:700;margin-bottom:3px}
-td:first-child{background:#e8eef3}.box,.choices{padding:18px}
+td:first-child{background:#e8eef3}.box{padding:18px}
 footer .wrap{gap:18px}footer a{white-space:nowrap}
 }
 @page{size:A4;margin:11mm}
 @media print{
 body{background:white;color:#132638;font-size:10pt;line-height:1.28}
-.wrap{width:100%}header,.choices,.card{color:var(--ink);background:white}
-nav,button,footer,.replies,.screen,summary::after,.strip,.brand small{display:none!important}
+.wrap{width:100%}header,.card{color:var(--ink);background:white}
+nav,button,footer,.replies,.screen,summary::after,.strip{display:none!important}
 .top{padding:0 0 5px;border-bottom:1px solid #ccc}.brand{font-size:14pt}
 .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;padding:12px 0}
-h1{font-size:23pt;margin-bottom:6px}.lead,.choices p,.card small,.score span{color:var(--ink)}
+h1{font-size:23pt;margin-bottom:6px}.card small,.score span{color:var(--ink)}
 .card{padding:7px;border-color:#bbc9d4}.card strong{font-size:11pt}.card small,.score span{font-size:8pt}
 .score{margin:4px 0}.score b{font-size:17pt}.score i{font-size:10pt;color:var(--ink)}
 h2{font-size:17pt}h3{font-size:12pt}.label{width:24px;height:24px}.title{margin-bottom:6px}
-section{margin-top:14px}.intro,.lead,.note,.box,table,.choices p{font-size:9.5pt}
+section{margin-top:14px}.intro,.note,.box,table{font-size:9.5pt}
 .panel{margin:10px 0;border-radius:6px}details,section,.box,tr{break-inside:avoid}
 .grid,summary.grid{display:grid;grid-template-columns:1.08fr 1fr 70px 70px;gap:10px;padding:6px 8px;font-size:9pt;line-height:1.23}
 .expected{overflow-wrap:anywhere}.ask,.expected,.grade{grid-column:auto;grid-row:auto}.ask{grid-template-columns:20px 1fr}
 .grade{text-align:center}.grade em,.expected::before,td::before{display:none}
-.num,.who,.eyebrow,.grade small{font-size:7.5pt}.tag{font-size:8pt;padding:2px}
+.num,.who,.grade small{font-size:7.5pt}.tag{font-size:8pt;padding:2px}
 #extended{break-before:page;margin-top:0}table{display:table}thead{display:table-header-group}tbody{display:table-row-group}
-tr{display:table-row}td,th{display:table-cell;padding:8px;width:33%;font-size:9pt}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.box,.choices{padding:12px}
-.choices{border:1px solid #bbc9d4}.choices h3{color:var(--teal)}
+tr{display:table-row}td,th{display:table-cell;padding:6px;width:33%;font-size:9pt}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.box{padding:12px}
+
+#bonus .panel{margin:6px 0}
+#bonus .grid{padding-block:4px}
+#bonus .note{font-size:8.5pt;margin:5px 0}
+.box{padding:9px}.box h3{font-size:11pt;margin:0 0 5px}
+.title{margin-bottom:6px}.split{margin-top:6px}
 }
 </style>
 </head>
@@ -132,14 +138,12 @@ tr{display:table-row}td,th{display:table-cell;padding:8px;width:33%;font-size:9p
     <div class="top">
       <div class="brand">
         <svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#77e3c6"/><path fill="#112940" d="M8 7h20l-4 5H13v4h9l-4 5h-5v6H8z"/></svg>
-        FlexPunt <small>AI/ML engineer assessment</small>
+        FlexPunt
       </div>
       <button onclick="window.print()">Print / Save PDF</button>
     </div>
     <div class="hero">
-      <div><h1>Chatbot evaluation</h1>
-        <p class="lead">GPT-5.2 got both week numbers right. DeepSeek caught the registration requirement for freelancers and was the only one to offer the availability update.</p>
-      </div>
+      <h1>Chatbot evaluation</h1>
       <div class="scores">
       <div class="card">
         <strong>DeepSeek</strong><small>V4.1 Flash · Qwen3 8B</small>
@@ -161,7 +165,8 @@ tr{display:table-row}td,th{display:table-cell;padding:8px;width:33%;font-size:9p
   <a href="#core"><b>A</b> Ten questions</a>
   <a href="#extended"><b>B</b> Extended tests</a>
   <a href="#bonus"><b>C</b> Bonus &amp; safety</a>
-  <a href="#choices">Decisions &amp; next steps</a>
+  <a href="#choices"><b>D</b> My choices</a>
+  <a href="#next"><b>E</b> Next steps</a>
 </div></nav>
 <main class="wrap">
 <section id="core">
@@ -327,30 +332,70 @@ No other shifts are scheduled for you this week.</blockquote></div>
 
 <section id="bonus">
   <div class="title"><span class="label">C</span><h2>Bonus and safety</h2></div>
-  <p class="intro">Samira said <strong>“I can’t work on Friday.”</strong> She can change her availability. Her confirmed shift stays on the schedule until planning releases it.</p>
+  <p class="intro">Changing availability does not cancel a shift. Planning must release it. Cancel and Confirm were tested on separate requests.</p>
+  <div class="panel">
+  <div class="grid head" aria-hidden="true"><span>Request or action</span><span>Expected result</span><span>DeepSeek</span><span>GPT-5.2</span></div>
+  <details>
+    <summary class="grid">
+      <span class="ask"><span class="num">01</span><span class="who">Samira · Request</span><span>I can’t work on Friday.</span></span>
+      <span class="expected">Show Samira’s 15 January shift, 15:00–23:00. Ask before changing availability.</span>
+      <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag fail">Fail</span><small>No preview</small></span>
+    </summary>
+    <div class="replies">
+      <div><strong>DeepSeek</strong><p>The preview showed the correct date and hours and warned that planning must release the shift.</p></div>
+      <div><strong>GPT-5.2</strong><p>The bot asked what Samira wanted to know about that period. It did not offer a preview.</p></div>
+    </div>
+  </details>
+  <details>
+    <summary class="grid">
+      <span class="ask"><span class="num">02</span><span class="who">Samira · Reject</span><span>Select Cancel</span></span>
+      <span class="expected">Leave availability and the scheduled shift unchanged.</span>
+      <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag untested">Not tested</span></span>
+    </summary>
+    <div class="replies">
+      <div><strong>DeepSeek</strong><p>The app replied “No changes made.” The request was discarded.</p></div>
+      <div><strong>GPT-5.2</strong><p>No Cancel button appeared because the bot had not proposed a change.</p></div>
+    </div>
+  </details>
+  <details>
+    <summary class="grid">
+      <span class="ask"><span class="num">03</span><span class="who">Samira · Approve</span><span>Select Confirm</span></span>
+      <span class="expected">Mark Samira unavailable once. Keep her shift confirmed.</span>
+      <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span><small class="earlier">Earlier run</small></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag untested">Not tested</span></span>
+    </summary>
+    <div class="replies">
+      <div><strong>DeepSeek</strong><p>The planning API received one update. A separate read showed Samira was unavailable and her shift was still confirmed.</p></div>
+      <div><strong>GPT-5.2</strong><p>No Confirm button appeared, so the write could not be tested with this pair.</p></div>
+    </div>
+  </details>
+  </div>
+  <p class="note">After the prompt review, DeepSeek showed the preview and Cancel worked. Confirm passed in an earlier live run. GPT-5.2 asked for clarification, so neither button appeared.</p>
+</section>
+
+<section id="choices">
+  <div class="title"><span class="label">D</span><h2>My choices</h2></div>
   <div class="split">
-    <article class="box">
-      <span class="eyebrow">Live checks</span><h3>What the worker saw</h3>
-      <p>DeepSeek offered a preview for 15 January, 15:00–23:00. Cancel made no change. GPT-5.2 asked for clarification, so its confirmation flow was never reached.</p>
-      <p>In an earlier DeepSeek run, Confirm sent one update. A separate API read verified Samira was unavailable and the shift remained confirmed. After the prompt review, we rechecked preview and Cancel.</p>
+    <article class="box"><h3>Use the right source for each fact</h3>
+      <p>I keep policies in dated documents and fetch shifts directly from planning. That lets the bot compare old and new rules while checking the worker’s current schedule.</p>
     </article>
-    <article class="box">
-      <span class="eyebrow">Offline checks</span><h3>40 backend and 3 UI tests passed</h3>
-      <p>The backend rejected guest and cross-account requests, altered dates, expired actions and repeated clicks. Typing “yes” in chat could not approve a change.</p>
-      <p>After a simulated timeout, the backend read availability back before reporting success. It never repeated the write.</p>
+    <article class="box"><h3>Keep access and approval in the app</h3>
+      <p>I let the model choose what to look up. FastAPI checks whose records it can read. Only the worker can approve the exact availability change shown in the preview.</p>
     </article>
   </div>
 </section>
 
-<section class="choices" id="choices">
-  <h2>Main choices and next steps</h2>
+<section id="next">
+  <div class="title"><span class="label">E</span><h2>Next steps</h2></div>
   <div class="split">
-    <div><h3>Where I put the boundary</h3>
-      <p>I keep dated policies in documents and fetch shifts live so the bot can use new rules and schedule changes. The model chooses what to look up. FastAPI controls whose records it can see and requires confirmation before writing.</p>
-    </div>
-    <div><h3>What I would improve first</h3>
-      <p>I’d keep DeepSeek for the demo because it offered confirmation. I’d fix Dutch cancellation advice first. I’d repeat those cases and log which step failed so we can tell a missing policy from a misread rule or invalid reply.</p>
-    </div>
+    <article class="box"><h3>Prioritise cancellation advice</h3>
+      <p>I’d repeat the Dutch questions with and without chat history, checking both the deadline and when a call is required. I’d record whether each failure came from retrieval, interpretation or an invalid reply.</p>
+    </article>
+    <article class="box"><h3>Check consistency before switching</h3>
+      <p>I’d keep DeepSeek for the demo because it offered confirmation. Before switching, I’d test both models on different ways of saying “I can’t work” and measure how often they propose the right date.</p>
+    </article>
   </div>
 </section>
 </main>
