@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from redis.exceptions import ConnectionError
 
-from backend.gateway_check import check
 from backend.main import app, verify_checkpoint
+from scripts.gateway_check import check
 
 
 def test_probe_cleanup_on_mismatch(monkeypatch):
@@ -43,8 +43,8 @@ def test_open_pair(monkeypatch):
     embeddings = Mock()
     monkeypatch.setenv("MODEL_PROFILE", "open")
     monkeypatch.setenv("AI_GATEWAY_API_KEY", "test")
-    monkeypatch.setattr("backend.gateway_check.ChatOpenAI", chat)
-    monkeypatch.setattr("backend.gateway_check.OpenAIEmbeddings", embeddings)
+    monkeypatch.setattr("scripts.gateway_check.ChatOpenAI", chat)
+    monkeypatch.setattr("scripts.gateway_check.OpenAIEmbeddings", embeddings)
     chat.return_value.bind_tools.return_value.invoke.return_value.tool_calls = [
         {"name": "echo", "args": {"value": "ready"}}
     ]

@@ -28,7 +28,7 @@ A pass means the reply met the expected criteria. A partial pass means it gave u
 
 Both agents requested the right date ranges for Samira. DeepSeek added the wrong ISO week numbers when writing its replies. GPT's single forklift search missed the general freelancer document. With all permitted documents, GPT included both omitted details. Priority cases 6, 9 and 10 initially hit rate limits and were scored on completed retries.
 
-See the [original questions](../tests/evaluate.py), [open replies](prompt-review.md#recorded-replies) and [priority replies and timings](model-comparison.md#how-to-interpret-the-results). The [access tests](../tests/test_evaluation.py) also check which tools and documents reach the model. A refusal alone cannot establish isolation.
+See the [original questions](../tests/evaluation/evaluate.py), [open replies](prompt-review.md#recorded-replies) and [priority replies and timings](model-comparison.md#how-to-interpret-the-results). The [access tests](../tests/integration/backend/test_evaluation.py) also check which tools and documents reach the model. A refusal alone cannot establish isolation.
 
 ## B. Extended AI checks
 
@@ -71,11 +71,11 @@ Both 2025 dates fall within the same version's effective period. Each agent made
 > - Summer/holiday restriction: changed from “in December max 1 week of leave” (2025) to “in July & August max 3 consecutive weeks of leave” (2027).
 > - Scope stayed the same: applies to payroll workers; freelancers only pass on availability.
 
-The [live runner](../tests/compare_leave.py) spends gateway credits. With the rebuilt backend and planning service running, execute each profile separately.
+The [live runner](../tests/evaluation/compare_leave.py) spends gateway credits. From the repository root with the local planning service running, execute each profile separately.
 
 ```sh
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_leave.py --profile open
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_leave.py --profile proprietary
+.venv/bin/python -m tests.evaluation.compare_leave --profile open
+.venv/bin/python -m tests.evaluation.compare_leave --profile proprietary
 ```
 
 </details>
@@ -108,4 +108,4 @@ A separate [diagnostic repeat](prompt-review.md#diagnostic-repeats-with-the-real
 
 The [Phase 7 live run](implementation-plan.md#7-optional-availability-update) verified the full open workflow before the prompt review. After the review, the open preview and Cancel were checked again. The backend safety tests use scripted model responses and apply independently of the chosen pair.
 
-The latest offline run passed **40 backend and 3 frontend tests**, including [decision checks](../tests/test_decisions.py), [session isolation](../tests/test_chat.py) and [Streamlit interactions](../frontend/test_app.py).
+The latest offline run passed **40 backend and 3 frontend tests**, including [decision checks](../tests/integration/backend/test_decisions.py), [session isolation](../tests/integration/backend/test_chat.py) and [Streamlit interactions](../tests/integration/frontend/test_app.py).

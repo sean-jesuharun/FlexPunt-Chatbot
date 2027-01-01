@@ -1,6 +1,6 @@
 # FlexPunt implementation plan
 
-**Implementation tracker** — Checkboxes record verified milestones. The earlier planning client and access tests remain separate from the new backend.
+**Implementation tracker** — Checkboxes record verified milestones. The backend and its tests supersede the original root-level planning prototype.
 
 Build one working conversation at a time. First answer a public question through the API. Then add private policy answers, live shifts, follow-ups and the chat interface. Keep changes to availability disabled until the read-only system passes its checks.
 
@@ -26,8 +26,8 @@ The core plan totals 180 minutes, or 200 with the bonus. Reserve the last 20 min
 ## Working agreements
 
 - Work on `dev`. At each step, run the relevant tests, inspect the staged diff, commit only the milestone and push it. Update the README as startup instructions change. Keep a record of elapsed time and unresolved issues.
-- Before step 1, reconcile the local deletions of `.gitignore`, `planning.py` and `test_planning.py` with the earlier work in commit `dd37dc1`. Review reusable checks before deciding what to retain. Avoid committing unrelated deletions or maintaining two planning clients.
-- Keep the repository small. Put FastAPI routes in `backend/main.py`, identity checks in `auth.py`, planning calls in `planning.py`, indexing and search in `retrieval.py`, and agent setup in `agent.py` under the same backend folder. Add `frontend/app.py`, `tests/` and `docs/evaluation.md` as needed.
+- Keep the supplied planning API, documents and test accounts in the repository root. The planning client lives in `src/backend/planning.py`.
+- Keep the repository small. Put FastAPI routes in `src/backend/main.py`, identity checks in `auth.py`, planning calls in `planning.py`, indexing and search in `retrieval.py`, and agent setup in `agent.py` under the same backend folder. Add `src/frontend/app.py`, `tests/` and `docs/evaluation.md` as needed.
 - Use pytest and RESPX for repeatable tests. Stub the model and embeddings by default. Keep paid calls opt-in. Run Ruff and the complete offline test suite before hand-in.
 
 ## Integration decisions for review
@@ -66,11 +66,11 @@ Use a separate HTTP client per Streamlit session so anonymous cookies cannot cro
 
 | Planned test file | What to exercise | Evidence to inspect |
 | --- | --- | --- |
-| `tests/test_access.py` | No token, invalid token, impersonation, forged tools and foreign conversation IDs | Exposed tools, denied operations and absence of unauthorized model inputs or outbound calls |
-| `tests/test_retrieval.py` | Chunk counts, metadata, effective dates, all vacancies, unrelated queries and separate embedding collections | Eligible and returned source IDs, including searches where an internal chunk would otherwise rank first |
-| `tests/test_planning.py` | Worker filtering, mixed records, inclusive date boundaries, cancellation, missing availability, malformed replies and timeouts | HTTPX request parameters and sanitized results using RESPX |
-| `tests/test_chat.py` | Scripted tool calls, unsupported claims, loop limits, Dutch follow-ups and two simultaneous clients | FastAPI responses, model inputs and isolation across Redis threads |
-| `tests/test_availability.py` if enabled | Refusal, edits, stale actions, repeated confirmation, wrong account and failed writes | Exact number and body of outbound writes, plus unchanged shift status |
+| `tests/integration/backend/test_evaluation.py` | No token, invalid token, impersonation, forged tools and foreign conversation IDs | Exposed tools, denied operations and absence of unauthorized model inputs or outbound calls |
+| `tests/integration/backend/test_public.py` | Chunk counts, metadata, effective dates, all vacancies, unrelated queries and separate embedding collections | Eligible and returned source IDs, including searches where an internal chunk would otherwise rank first |
+| `tests/integration/backend/test_workers.py` | Worker filtering, mixed records, inclusive date boundaries, cancellation, missing availability, malformed replies and timeouts | HTTPX request parameters and sanitized results using RESPX |
+| `tests/integration/backend/test_chat.py` | Scripted tool calls, unsupported claims, loop limits, Dutch follow-ups and two simultaneous clients | FastAPI responses, model inputs and isolation across Redis threads |
+| `tests/integration/backend/test_decisions.py` | Refusal, edits, stale actions, repeated confirmation, wrong account and failed writes | Exact number and body of outbound writes, plus unchanged shift status |
 
 Keep the default suite independent of credentials and network services. Separately run local integration checks against Compose with the gateway stubbed, then opt in to a live comparison. The ten evaluation prompts below measure the full conversation. They complement the narrower automated checks.
 

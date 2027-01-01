@@ -1,6 +1,8 @@
 services:
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: src/frontend/Dockerfile
     depends_on:
       backend:
         condition: service_healthy
@@ -66,7 +68,7 @@ services:
     environment:
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
       MODEL_PROFILE: ${MODEL_PROFILE:-open}
-    command: ["python", "-m", "backend.gateway_check"]
+    command: ["python", "-m", "scripts.gateway_check"]
 
 volumes:
   redis-data:

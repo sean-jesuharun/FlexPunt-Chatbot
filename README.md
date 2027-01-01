@@ -37,9 +37,11 @@ redis-cli module list
 
 ### 2. Install the Python dependencies
 
+The editable install makes the packages in `src/` available to Python. The `ui` extra installs Streamlit alongside the backend.
+
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt -r frontend/requirements.txt
+.venv/bin/python -m pip install -e '.[ui]'
 ```
 
 ### 3. Configure the key
@@ -62,7 +64,7 @@ Keep Redis running. Open three terminals in the repository root. Run one command
 | --- | --- |
 | 1 · Mock planning API | `.venv/bin/python mock-api/api.py` |
 | 2 · FastAPI backend | `.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000` |
-| 3 · Streamlit chat | `.venv/bin/python -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501` |
+| 3 · Streamlit chat | `.venv/bin/python -m streamlit run src/frontend/app.py --server.address 127.0.0.1 --server.port 8501` |
 
 Wait for **Application startup complete** in terminal 2. Check [backend health](http://127.0.0.1:8000/health) for `"ready": true` and `"today": "2027-01-11"`. This checks the local services without spending credits.
 
@@ -83,10 +85,22 @@ Switching accounts starts a new conversation. The [demo accounts](test-accounts.
 ## Checks and shutdown
 
 - If **startup fails**, check the Redis modules and `REDIS_URL`. Check [the planning date](http://127.0.0.1:8099/today) if health reports planning unavailable.
-- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional `.venv/bin/python -m backend.gateway_check` uses credits to test both models.
-- Run **offline tests** with `.venv/bin/python -m pytest -q tests frontend/test_app.py`. No gateway key or running services are needed.
+- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional `.venv/bin/python -m scripts.gateway_check` uses credits to test both models.
+- Run **offline tests** with `.venv/bin/python -m pytest -q`. No gateway key or running services are needed.
 - To **reset availability**, restart the planning API in terminal 1 and select **New chat**.
 - To **stop the demo**, press Ctrl+C in each terminal. If you started Redis for this demo, stop it with `sudo service redis-server stop` or `brew services stop redis`.
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| [src/backend](src/backend) and [src/frontend](src/frontend) | FastAPI, the agent and the Streamlit client |
+| [tests/unit](tests/unit) and [tests/integration](tests/integration) | Offline checks for the backend and UI |
+| [tests/evaluation](tests/evaluation) | Opt-in live evaluations that spend gateway credits |
+| [scripts](scripts) | Gateway connectivity check |
+| [documents](documents) and [mock-api](mock-api) | Supplied policies, vacancies and planning fixtures |
+| [docs](docs) | Design, implementation notes and evaluation results |
+| [deliverables](deliverables) | Reserved for submission materials |
 
 ## Project notes
 

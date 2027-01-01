@@ -13,7 +13,8 @@ state = st.session_state
 
 def account_options() -> dict[str, str]:
     """Expose friendly fixture names in the selector and keep tokens server-side."""
-    accounts = json.loads(Path("test-accounts.json").read_text(encoding="utf-8"))
+    path = Path(__file__).resolve().parents[2] / "test-accounts.json"
+    accounts = json.loads(path.read_text(encoding="utf-8"))
     return {
         "Applicant": "",
         **{

@@ -12,7 +12,7 @@ The planning API says today is Monday 11 January 2027. Samira's confirmed shift 
 
 Revision [4729d18](https://github.com/sean-jesuharun/FlexPunt-Chatbot/commit/4729d18) removed the Python calculation, policy regex and canned answers. We restored the pre-override instruction to fetch and cite both sources and explain the 48-hour rule. We added no date reasoning hints. The offline suite passed all 34 tests, including a check that the agent preserves the model's cited answer.
 
-On 1 January 2027 UTC we ran each pair once per condition. The [runner](../tests/compare_deadline.py) calls the agent with real planning and retrieval tools. It supplies either an empty history or the same two saved exchanges from [cases 6 and 7](evaluation.md) about this week and next week. This recreates the topic of the Phase 5 conversation without claiming an identical transcript. No live session is reused.
+On 1 January 2027 UTC we ran each pair once per condition. The [runner](../tests/evaluation/compare_deadline.py) calls the agent with real planning and retrieval tools. It supplies either an empty history or the same two saved exchanges from [cases 6 and 7](evaluation.md) about this week and next week. This recreates the topic of the Phase 5 conversation without claiming an identical transcript. No live session is reused.
 
 | Pair | Chat | Embeddings | Chroma collection |
 | --- | --- | --- | --- |
@@ -43,11 +43,11 @@ With the direct question and saved history, DeepSeek said “De exacte deadline 
 
 ## Reproduce
 
-With the rebuilt backend and planning service running, use the commands below. Each sends fictional data through Vercel and consumes credits. Space Voyage runs at least a minute apart to reduce rate limiting. The profile applies only to the test process.
+From the repository root with the local planning service running, use the commands below. Each sends fictional data through Vercel and consumes credits. Space Voyage runs at least a minute apart to reduce rate limiting. The profile applies only to the test process.
 
 ```sh
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile open
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile proprietary
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile open --exact
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile proprietary --exact
+.venv/bin/python -m tests.evaluation.compare_deadline --profile open
+.venv/bin/python -m tests.evaluation.compare_deadline --profile proprietary
+.venv/bin/python -m tests.evaluation.compare_deadline --profile open --exact
+.venv/bin/python -m tests.evaluation.compare_deadline --profile proprietary --exact
 ```

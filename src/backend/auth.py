@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, Request
 
-ACCOUNTS = Path(__file__).resolve().parents[1] / "test-accounts.json"
+ACCOUNTS = Path(__file__).resolve().parents[2] / "test-accounts.json"
 
 
 def resolve_worker(request: Request) -> str | None:

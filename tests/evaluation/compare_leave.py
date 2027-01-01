@@ -5,12 +5,11 @@ import json
 from datetime import UTC, datetime
 from unittest.mock import patch
 
-from evaluate import Trace, emit
-
 from backend import agent
 from backend.auth import ACCOUNTS
 from backend.config import PROFILES, gateway_connection
 from backend.planning import resolve_viewer
+from tests.evaluation.evaluate import Trace, emit
 
 QUESTION = "How did the leave policy change between 2025 and 2027?"
 

@@ -1,6 +1,8 @@
 **
 !requirements.txt
-!backend/
-!backend/*.py
-!tests/
+!src/backend/*.py
+!scripts/*.py
 !tests/*.py
+!tests/unit/*.py
+!tests/integration/backend/*.py
+!tests/evaluation/*.py

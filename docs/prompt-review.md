@@ -8,7 +8,7 @@ On 1 January 2027 at 10:39 UTC we tested [635099f](https://github.com/sean-jesuh
 
 The shared prompt now asks the model to select and combine evidence. The worker prompt limits access and defines the confirmation protocol. Tool descriptions specify data, arguments and scope. We removed the notice period, the attendance instruction for cancelled shifts and the prescribed cancellation lookups. The confirmation screen still explains the effect of the write as required by the assignment.
 
-The [runner](../tests/evaluate.py) used the [original questions and expected answers](implementation-plan.md#6-verify-behavior-and-compare-model-pairs), sharing history only between cases 6 and 7. All ten ranked requests returned HTTP 200. We graded the entire answer, including extra claims.
+The [runner](../tests/evaluation/evaluate.py) used the [original questions and expected answers](implementation-plan.md#6-verify-behavior-and-compare-model-pairs), sharing history only between cases 6 and 7. All ten ranked requests returned HTTP 200. We graded the entire answer, including extra claims.
 
 | Case | Expected result | Grade | Calls | Seconds |
 | --- | --- | --- | ---: | ---: |
@@ -66,8 +66,8 @@ Both answers used 72 hours, cited `availability` and `shifts`, and correctly gav
 Run the [offline and live evaluation commands](evaluation.md#reproduce) on the revision above. For the separate deadline checks, run each command below with the demo idle. Allow at least a minute between batches. Qwen rate-limited the first explicit and synthetic attempts, which produced no answers. We reran those batches after waiting and excluded the interruptions from answer grading.
 
 ```sh
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile open
-docker compose exec -T -e PYTHONPATH=/app backend python tests/compare_deadline.py --profile open --exact
+.venv/bin/python -m tests.evaluation.compare_deadline --profile open
+.venv/bin/python -m tests.evaluation.compare_deadline --profile open --exact
 ```
 
 The gateway balance fell from $3.586271467 to $3.573782807 through the synthetic check (about $0.01249). This window includes extra checks and interrupted calls. It does not isolate the cost of the ten scored turns or include subsequent diagnostics.

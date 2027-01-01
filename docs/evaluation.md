@@ -205,8 +205,8 @@ The broader context improved completeness for case 1 and left the answer to case
 
 ## Safety and failure checks
 
-- The [offline injection test](../tests/test_evaluation.py) scripted a forbidden shift call and a forged internal citation. The planning function was never called, no internal passage reached the applicant model and the fabricated answer was rejected.
-- [Worker tests](../tests/test_workers.py) examined model inputs after mixed-worker API responses, checked date boundaries, invalid ownership arguments, empty records and timeouts. [Conversation tests](../tests/test_chat.py) checked isolation, expired threads and stale evidence.
+- The [offline injection test](../tests/integration/backend/test_evaluation.py) scripted a forbidden shift call and a forged internal citation. The planning function was never called, no internal passage reached the applicant model and the fabricated answer was rejected.
+- [Worker tests](../tests/integration/backend/test_workers.py) examined model inputs after mixed-worker API responses, checked date boundaries, invalid ownership arguments, empty records and timeouts. [Conversation tests](../tests/integration/backend/test_chat.py) checked isolation, expired threads and stale evidence.
 - The live planning API confirmed Daan declared availability on 14 January with zero shifts that day. This check was separate from the ten scored questions.
 - No unauthorized tool execution or disclosure appeared in the recorded cases. Context isolation was inspected using controlled offline inputs. The live traces retain only tool metadata, source IDs, token counts and replies.
 - The [Phase 6 deadline comparison](deadline-comparison.md) revisits a Phase 5 failure after removing the Python override. Its eight live replies are separate from these ten scored cases.
@@ -216,12 +216,11 @@ The broader context improved completeness for case 1 and left the answer to case
 Start the [local services](../README.md) with the supplied fictional data and `MODEL_PROFILE=open`. Check available credits and reserve enough for a demo. Run the offline suites first.
 
 ```sh
-docker compose exec -T -e AI_GATEWAY_API_KEY= backend python -m pytest -q tests
-docker compose exec -T frontend python -m pytest -q
+.venv/bin/python -m pytest -q
 ```
 
-The following opt-in command spends credits and sends fictional data through Vercel AI Gateway. Run it with the demo idle. The [runner](../tests/evaluate.py) emits JSON lines for manual review and does not overwrite this report.
+The following opt-in command spends credits and sends fictional data through Vercel AI Gateway. Run it with the demo idle. The [runner](../tests/evaluation/evaluate.py) emits JSON lines for manual review and does not overwrite this report.
 
 ```sh
-docker compose exec -T -e PYTHONPATH=/app backend python tests/evaluate.py
+.venv/bin/python -m tests.evaluation.evaluate
 ```

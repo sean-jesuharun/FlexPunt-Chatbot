@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 from streamlit.testing.v1 import AppTest
 
-APP = str(Path(__file__).with_name("app.py"))
+APP = str(Path(__file__).resolve().parents[3] / "src" / "frontend" / "app.py")
 
 
 def test_preview_buttons(monkeypatch):

@@ -1,0 +1,4 @@
+**
+!src/frontend/requirements.txt
+!src/frontend/*.py
+!tests/integration/frontend/*.py

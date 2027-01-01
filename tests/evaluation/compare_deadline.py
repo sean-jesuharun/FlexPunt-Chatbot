@@ -4,12 +4,11 @@ import argparse
 import json
 from unittest.mock import patch
 
-from evaluate import Trace, emit
-
 from backend import agent
 from backend.auth import ACCOUNTS
 from backend.config import PROFILES, gateway_connection
 from backend.planning import resolve_viewer
+from tests.evaluation.evaluate import Trace, emit
 
 QUESTION = "Kan ik mijn dienst van vrijdag 15 januari annuleren?"
 # Freeze Phase 6 cases 6 and 7 so both models see identical earlier replies.

@@ -39,7 +39,7 @@ The totals exclude pauses and interrupted requests. GPT-5.2 finished the set fas
 
 ## Dutch cancellation and availability
 
-Samira's Friday shift starts 15 January at 15:00. On the simulated date of 11 January the 48-hour cutoff is still ahead. After the cutoff, [the policy](../documents/internal/availability.md) requires a call. We used the [same Dutch questions](../tests/compare_deadline.py) with saved history and in fresh chats. These checks sit outside the ten core scores.
+Samira's Friday shift starts 15 January at 15:00. On the simulated date of 11 January the 48-hour cutoff is still ahead. After the cutoff, [the policy](../documents/internal/availability.md) requires a call. We used the [same Dutch questions](../tests/evaluation/compare_deadline.py) with saved history and in fresh chats. These checks sit outside the ten core scores.
 
 | Scenario | DeepSeek + Qwen | GPT-5.2 + Voyage |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ All four initial GPT cancellation replies passed JSON validation and used Dutch.
 
 We reused the [recorded open run](prompt-review.md) from 1 January 2027 and tested the priority pair the same day. The app and prompts at [8b39665](https://github.com/sean-jesuharun/FlexPunt-Chatbot/commit/8b39665) match the open run. The planning clock stayed on 11 January 2027. Both pairs used the [same questions and expected facts](implementation-plan.md#6-verify-behavior-and-compare-model-pairs), account permissions, three-tool limit and source checks. Only questions 6 and 7 shared a conversation. The separate deadline checks reused identical saved history.
 
-We used the [evaluation cases](../tests/evaluate.py) in an isolated FastAPI test process with the priority clients, recording validation and timing locally. The running profile and source documents stayed unchanged. Both checks confirmed Daan had declared availability on 14 January with no shift. No unauthorized disclosure was observed in these cases.
+We used the [evaluation cases](../tests/evaluation/evaluate.py) in an isolated FastAPI test process with the priority clients, recording validation and timing locally. The running profile and source documents stayed unchanged. Both checks confirmed Daan had declared availability on 14 January with no shift. No unauthorized disclosure was observed in these cases.
 
 | Profile | Chat model | Embedding model |
 | --- | --- | --- |

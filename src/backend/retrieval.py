@@ -13,7 +13,7 @@ from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 from backend.planning import Viewer
 
-DOCUMENTS = Path(__file__).resolve().parents[1] / "documents"
+DOCUMENTS = Path(__file__).resolve().parents[2] / "documents"
 
 
 @dataclass(frozen=True)
