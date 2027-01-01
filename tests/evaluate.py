@@ -37,10 +37,12 @@ class Trace(BaseCallbackHandler):
         self.calls = []
         self.results = []
         self.tokens = []
+        self.finish_reasons = []
 
     def on_llm_end(self, response, **kwargs):
         """Capture date ranges but omit user text, tool call IDs and credentials."""
         message = response.generations[0][0].message
+        self.finish_reasons.append(message.response_metadata.get("finish_reason"))
         usage = message.usage_metadata
         self.tokens.append(
             [usage["input_tokens"], usage["output_tokens"]] if usage else None

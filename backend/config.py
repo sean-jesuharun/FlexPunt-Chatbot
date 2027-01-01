@@ -25,6 +25,11 @@ def gateway_options() -> dict:
     """Allow only the approved open models and avoid automatic paid retries."""
     if profile() != "open":
         raise ValueError("Live calls are restricted to MODEL_PROFILE=open.")
+    return gateway_connection()
+
+
+def gateway_connection() -> dict:
+    """Share connection settings with the explicitly invoked comparison runner."""
     key = os.getenv("AI_GATEWAY_API_KEY", "").strip()
     if not key:
         raise ValueError("Set AI_GATEWAY_API_KEY in .env.")

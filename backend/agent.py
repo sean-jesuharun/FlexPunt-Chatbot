@@ -1,8 +1,7 @@
 """Bind the authorized tools to one independent chat turn."""
 
 import json
-import re
-from datetime import date, datetime, timedelta
+from datetime import date
 from functools import lru_cache
 from typing import Literal
 
@@ -44,9 +43,7 @@ get_my_availability for declarations. Cite the exact ID returned even for empty 
 An empty schedule means no listed shifts. Cancelled shifts need no attendance.
 No declaration means unknown availability. Never infer a shift from availability.
 For cancelling a particular shift, fetch BOTH the shift and the cancellation policy,
-for the requested day only. For one confirmed shift return answer CANCEL with
-sources ["shifts","availability"]. The application calculates the deadline.
-You cannot change anything.
+cite both, explain the 48-hour rule and planning's role. You cannot change anything.
 For unclear dates or multiple possible shifts, use answer CLARIFY and empty sources.
 For requests about someone else's records use answer PRIVATE and empty sources.
 Apply the relevant contract terms. Never treat a name or ID in chat as authentication."""
@@ -69,7 +66,12 @@ class ModelReply(Answer):
 def resources():
     """Cache only stateless clients. Never cache a worker-bound tool or agent."""
     options = gateway_options()
-    chat_id, embedding_id = PROFILES["open"]
+    return model_clients(PROFILES["open"], options)
+
+
+def model_clients(pair: tuple[str, str], options: dict):
+    """Use the same client settings for live chat and isolated pair comparisons."""
+    chat_id, embedding_id = pair
     encoder = OpenAIEmbeddings(
         model=embedding_id, check_embedding_ctx_length=False, **options
     )
@@ -120,40 +122,6 @@ def build_agent(viewer: Viewer):
         tools=authorized_tools(viewer, search),
         system_prompt=PROMPT + "\n" + context,
         middleware=[ToolCallLimitMiddleware(run_limit=3, exit_behavior="end")],
-    )
-
-
-def cancellation_guidance(
-    today: date, rows: list[dict], policy: str, dutch: bool
-) -> str | None:
-    """Calculate notice from verified evidence. The API supplies a date but no clock."""
-    confirmed = [row for row in rows if row["status"] == "confirmed"]
-    rule = re.search(r"up to (\d+) hours before it starts", policy)
-    if len(confirmed) != 1 or not rule:
-        return None
-    shift = confirmed[0]
-    start = datetime.fromisoformat(f"{shift['date']}T{shift['start']}")
-    hours = int(rule[1])
-    deadline = start - timedelta(hours=hours)
-    # On the deadline date, give the exact cutoff without guessing the time now.
-    if dutch:
-        status = (
-            "De termijn is verstreken. Bel de planning."
-            if today > deadline.date()
-            else "Daarna moet je de planning bellen."
-        )
-        return (
-            f"Je dienst op {start:%d-%m-%Y om %H:%M} blijft staan totdat de planning deze vrijgeeft. "
-            f"Je kunt tot {deadline:%d-%m-%Y om %H:%M} ({hours} uur vooraf) via de planning annuleren. {status}"
-        )
-    status = (
-        "The deadline has passed. Call planning."
-        if today > deadline.date()
-        else "After that, call planning."
-    )
-    return (
-        f"Your shift on {start:%d %B %Y at %H:%M} remains scheduled until planning releases it. "
-        f"You can cancel through planning until {deadline:%d %B %Y at %H:%M} ({hours} hours before the shift). {status}"
     )
 
 
@@ -219,17 +187,4 @@ def answer_question(
         or not evidence.keys() >= set(reply.sources)
     ):
         return fallback
-    if reply.answer == "CANCEL" or (
-        {"availability", "shifts"} <= set(reply.sources)
-        and re.search(r"cancel|annule|afzeg", message, re.IGNORECASE)
-    ):
-        if not {"availability", "shifts"} <= evidence.keys():
-            return fallback
-        guidance = cancellation_guidance(
-            viewer.today, evidence["shifts"], evidence["availability"], dutch
-        )
-        if guidance:
-            return Answer(answer=guidance, sources=["shifts", "availability"])
-        if reply.answer == "CANCEL":
-            return fallback
     return Answer(answer=reply.answer, sources=reply.sources)
