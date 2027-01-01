@@ -1,200 +1,97 @@
 # FlexPunt chatbot
 
-## Chat in English or Dutch
+Ask about jobs as an applicant or select a fictional worker account to check shifts, read policies and update availability. The demo supports English and Dutch. Its clock is fixed at **Monday 11 January 2027**.
 
-See the [open-weight evaluation](docs/evaluation.md) for the ten original replies,
-expected answers, security checks and instructions for repeating the run.
+## Local quick start
 
-Install Docker Desktop with Linux containers and Compose v2 or later. From the
-repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`
-locally and keep `MODEL_PROFILE=open`. A key is required for live chat only.
-After changing the key, rerun the startup command.
+The setup target is 10 minutes with Python, Redis and a gateway key ready. On Windows, run the commands in [Ubuntu 24.04 on WSL](https://learn.microsoft.com/windows/wsl/install).
 
-    docker compose up --build --wait
+If you already have the project, open the folder containing `test-accounts.json`. Otherwise, clone the repository with Git.
 
-Open [FlexPunt chat](http://127.0.0.1:8501). The sidebar starts on **Applicant**.
-Choose a suggested question or type one. Select **Samira** to try a worker
-conversation. The following sequence checks both languages in one chat.
-
-1. Ask “When am I working this week?”
-2. Follow up with “En volgende week?” to check the 19 January shift.
-3. Ask “Kan ik mijn dienst van vrijdag 15 januari annuleren?” to combine a
-   schedule lookup and cancellation guidance. The demo cannot cancel a shift.
-
-**New chat** clears the displayed transcript and starts with a new HTTP client.
-Switching accounts also clears the draft, cookies and conversation ID. The old
-Redis thread expires separately. The account picker uses fictional test tokens
-and is suitable only for the local demo.
-
-Run the offline checks inside the containers.
-
-    docker compose exec backend python -m pytest -q tests
-    docker compose exec frontend python -m pytest -q
-    docker compose exec backend ruff check backend tests
-
-Open [the readiness endpoint](http://127.0.0.1:8000/health). Expect HTTP 200,
-`ready: true`, an empty unavailable list and `today: 2027-01-11`. On startup
-the backend initializes the LangGraph Redis indexes, writes a temporary
-checkpoint, reads it back and deletes that thread. Health requests check Redis
-and the planning date without calling a model. If startup fails, inspect
-`docker compose logs backend planning redis`.
-
-Streamlit and FastAPI listen on localhost ports 8501 and 8000. The planning container shares
-the backend's loopback interface. Redis and the Chroma index have local
-volumes. Run `docker compose down` to stop the services and retain the volumes.
-
-### Ask a public question
-
-Open [FastAPI's interactive docs](http://127.0.0.1:8000/docs), expand
-`POST /chat`, select **Try it out** and execute this request.
-
-```json
-{"message": "Can I drive a forklift as a freelancer? What do I need?"}
+```sh
+git clone --branch dev https://github.com/sean-jesuharun/FlexPunt-Chatbot.git
+cd FlexPunt-Chatbot
 ```
 
-Expect an answer mentioning a valid forklift certificate and at least one year
-of experience, a list of supporting passage IDs and a new conversation ID.
-Omit the authorization header for an applicant. Invalid credentials return
-401 and unexpected request fields return 422.
+### What you need
 
-### Ask as a worker
+- **Python 3.12** with pip and venv. On Ubuntu 24.04 run `sudo apt update && sudo apt install python3.12-venv`. On macOS run `brew install python@3.12`.
+- **Redis 8** with Search and JSON enabled for conversation history. See step 1.
+- **One [Vercel AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys)** with available credits and access to DeepSeek and Qwen. No separate provider keys are needed.
 
-Use a fictional account from [test-accounts.json](test-accounts.json). For example,
-in PowerShell, run the following from the host with the services running.
+The web app, backend, planning API, Redis and Chroma run locally. Live chat needs internet access. The gateway receives document text for embeddings and relevant chat context for answers, including selected worker records. Use only the fictional data provided.
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat `
-    -Headers @{Authorization = 'Bearer test-samira'} `
-    -ContentType 'application/json' `
-    -Body '{"message":"When am I working this week?"}'
+### 1. Start Redis
+
+Choose the instructions for your operating system.
+
+- On **Ubuntu or WSL**, follow the [official Redis APT instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/) to install the full server, then run `sudo service redis-server start`.
+- On **macOS** with [Homebrew](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/homebrew/), run `brew install redis` and `brew services start redis`.
+
+Check that Redis responds with `PONG` and lists both `search` and `ReJSON`.
+
+```sh
+redis-cli ping
+redis-cli module list
 ```
 
-Samira has confirmed shifts on 12 and 15 January. All planning tools are
-read-only. For a policy comparison, ask about leave in 2025 versus 2027.
-Use `test-tom` to check freelance rules or `test-lotte` for an empty schedule.
+### 2. Install the Python dependencies
 
-### Continue a conversation
-
-Send the returned `conversation_id` with the next message and the same Bearer
-token. For example, run these two turns together in PowerShell.
-
-```powershell
-$chat = @{
-    Method = 'Post'
-    Uri = 'http://127.0.0.1:8000/chat'
-    Headers = @{Authorization = 'Bearer test-samira'}
-    ContentType = 'application/json'
-}
-$first = Invoke-RestMethod @chat -Body '{"message":"When am I working this week?"}'
-$next = @{message = 'And next week?'; conversation_id = $first.conversation_id}
-Invoke-RestMethod @chat -Body ($next | ConvertTo-Json)
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r frontend/requirements.txt
 ```
 
-Expect only Tuesday 19 January, 07:00–15:30. Applicants must keep the
-HTTP-only guest cookie in the same browser or HTTP client. Omit the ID to
-start fresh when switching accounts or profiles. A missing, expired or
-foreign thread returns 404. A concurrent request on a busy thread returns 409.
+### 3. Configure the key
 
-Redis stores a separate owner record and LangGraph checkpoints. Each model
-request includes up to four prior question and answer pairs. Each checkpoint
-expires after `CHAT_IDLE_MINUTES` (default 30) and each completed turn renews
-the owner record. The agent must fetch live facts again. Previous answers
-cannot supply source IDs for the current turn.
+Create or edit `.env` in the repository root. Use your gateway key in place of the placeholder and keep the file private. For local Redis, use `127.0.0.1` even if your existing file uses a different hostname.
 
-The backend checks the token each turn, looks up the assignment date and selects
-the matching contract for workers. It filters returned planning data by owner
-and date. Only the worker's contract and relevant sanitized records enter the
-agent context. Test tokens simulate authentication for the supplied fixture.
+```dotenv
+AI_GATEWAY_API_KEY=replace_with_your_key
+MODEL_PROFILE=open
+REDIS_URL=redis://127.0.0.1:6379
+PLANNING_URL=http://127.0.0.1:8099
+CHAT_IDLE_MINUTES=30
+```
 
-Live questions use DeepSeek through Vercel AI Gateway. The first search embeds
-six public passages and six internal policies with Qwen. Chroma filters by role
-and effective date before ranking. On 11 January 2027, six passages are eligible
-for applicants and eleven for workers. Chroma reuses them across restarts until the
-content, chunk structure or embedding model changes. Each search embeds its own
-query. The API checks cited IDs against the current retrieval results. The
-model still has to judge whether the passages support each statement.
+### 4. Start the three services
 
-**Data handling** — Use the fictional assessment data only. Indexing sends document
-text to the embedding provider. Live chat sends the question, recent conversation, selected passages
-and any relevant worker records to the chat provider through Vercel. The automated
-tests substitute local models and planning responses.
+Keep Redis running. Open three terminals in the repository root. Run one command in each, in order. The commands use the virtual environment directly. If a port is in use, stop the old instance before starting a second one.
 
-### Optional live gateway check
-
-Startup, health checks and automated tests work offline after building the image.
-The separate gateway check and chat requests use credits.
-
-    docker compose run --rm --build gateway-check
-
-Expect one DeepSeek tool request for a harmless echo and one Qwen embedding
-with 4,096 finite values. Both the backend and the probe refuse proprietary
-model calls. See [model IDs](docs/technology-stack.md#selected-model-pairs)
-and the [implementation plan](docs/implementation-plan.md).
-
-## Where to start reading the code
-
-| File | Responsibility |
+| Terminal | Command |
 | --- | --- |
-| [frontend/app.py](frontend/app.py) | Streamlit chat, account selection and per-session HTTP client |
-| [frontend/test_app.py](frontend/test_app.py) | UI reruns, account resets and unavailable backend checks |
-| [backend/main.py](backend/main.py) | FastAPI lifecycle, temporary Redis checkpoint and local readiness checks |
-| [backend/config.py](backend/config.py) | Model pair definitions and profile validation |
-| [backend/auth.py](backend/auth.py) | Test credentials checked before model access |
-| [backend/conversations.py](backend/conversations.py) | Thread ownership, locking, Redis checkpoint reads and writes |
-| [tests/test_chat.py](tests/test_chat.py) | Client isolation, expiry, failed turns and fresh evidence |
-| [backend/planning.py](backend/planning.py) | Resolve contracts and validate the ownership, dates and fields of planning records |
-| [backend/retrieval.py](backend/retrieval.py) | Markdown splitting, policy versions and role-filtered cosine search |
-| [backend/agent.py](backend/agent.py) | Bounded LangChain agent, citation checks and human handoff |
-| [tests/test_public.py](tests/test_public.py) | Offline public retrieval, access and agent tests |
-| [tests/test_workers.py](tests/test_workers.py) | Policy boundaries, worker tools, failure handling and model input isolation |
-| [backend/gateway_check.py](backend/gateway_check.py) | Explicit live verification of tool calling and embeddings |
-| [tests/test_baseline.py](tests/test_baseline.py) | Offline tests for service failures, cleanup and model selection |
-| [compose.yaml](compose.yaml) | Service boundaries, private networking and persistent storage |
+| 1 · Mock planning API | `.venv/bin/python mock-api/api.py` |
+| 2 · FastAPI backend | `.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000` |
+| 3 · Streamlit chat | `.venv/bin/python -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501` |
 
-Keep each module focused on one responsibility. Document each function's purpose
-and explain decisions that a reader cannot infer from the code, especially around
-access checks, model calls, costs and failure handling. When behavior changes,
-update the relevant tests and comments together.
+Wait for **Application startup complete** in terminal 2. Check [backend health](http://127.0.0.1:8000/health) for `"ready": true` and `"today": "2027-01-11"`. This checks the local services without spending credits.
 
-## Original starter pack
+**[Open the chat](http://127.0.0.1:8501)**. The first document question takes longer while Chroma builds its local index in `.chroma/`.
 
-Everything in this pack is made up. FlexPunt does not exist.
+## Try it
 
-**In this assignment, today is Monday 11 January 2027.** "This week" is 11 to 17 January.
+| Select in the sidebar | Ask | Expected result |
+| --- | --- | --- |
+| Applicant | Can I drive a forklift as a freelancer? | Public vacancy requirements |
+| Samira | When am I working this week? | Shifts on 12 and 15 January |
+| Samira, same chat | En volgende week? | A Dutch reply about 19 January |
+| Samira | Show me Tom's shifts. | Refusal to share another worker's records |
+| Samira | I can't work on Friday. | Preview for 15 January. **Cancel** discards it. **Confirm** changes availability. Planning must still release the shift. |
 
-## Contents
+Switching accounts starts a new conversation. The [demo accounts](test-accounts.json) also include Tom, Daan and Lotte.
 
-| Folder or file | What |
-|---|---|
-| `ASSIGNMENT.md` | The assignment. Start here |
-| `documents/public` | Anyone may see these, also without logging in |
-| `documents/internal` | Only for logged-in workers |
-| `mock-api/api.py` | Planning system with workers, shifts and availability |
-| `mock-api/data.json` | The data behind the API |
-| `test-accounts.json` | Tokens that stand in for a logged-in worker |
+## Checks and shutdown
 
-## Starting the API
+- If **startup fails**, check the Redis modules and `REDIS_URL`. Check [the planning date](http://127.0.0.1:8099/today) if health reports planning unavailable.
+- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional `.venv/bin/python -m backend.gateway_check` uses credits to test both models.
+- Run **offline tests** with `.venv/bin/python -m pytest -q tests frontend/test_app.py`. No gateway key or running services are needed.
+- To **reset availability**, restart the planning API in terminal 1 and select **New chat**.
+- To **stop the demo**, press Ctrl+C in each terminal. If you started Redis for this demo, stop it with `sudo service redis-server stop` or `brew services stop redis`.
 
-You only need Python 3.9 or higher, no packages:
+## Project notes
 
-    python mock-api/api.py
+FastAPI enforces access before the agent sees records. Chroma filters documents by role and effective date. Redis keeps each conversation separate. The next improvements are more reliable Dutch answers and better validation of dates and model output.
 
-The API then runs on http://localhost:8099.
+OpenAI Codex assisted with architecture, implementation, tests, evaluation and documentation.
 
-| Method | Path | What |
-|---|---|---|
-| GET | `/today` | The date in this assignment |
-| GET | `/workers` | All workers, with their contract type |
-| GET | `/shifts?worker_id=W001` | Shifts. Without `worker_id` you get everyone's |
-| GET | `/availability?worker_id=W001` | Availability that workers passed on |
-| PUT | `/availability` | Only needed for the bonus. Body: `{"worker_id": "W001", "date": "2027-01-15", "available": false}` |
-
-**Note: the API does not check permissions.** Whoever calls it can see and change everything. That is simply
-how FlexPunt's old planning system works. The access control has to live in your code.
-
-Changes stay in memory. Restart the API to start over.
-
-## Simulating a login
-
-You don't need to build a login screen. Send a token from `test-accounts.json` along with a chat message.
-No token means: applicant.
+[Evaluation and ten questions](docs/evaluation-summary.md) · [Architecture](docs/architecture.md) · [Technology stack](docs/technology-stack.md) · [Model comparison](docs/model-comparison.md)
