@@ -134,14 +134,16 @@ Keep the default suite independent of credentials and network services. Separate
 
 ## 5. Connect the Streamlit demo
 
-- [ ] Add a simple chat view, applicant and test-worker selector, and new conversation control. Use HTTPX to call FastAPI. Streamlit holds UI state and conversation credentials. FastAPI owns access decisions, tools and the gateway key.
-- [ ] Clear displayed messages and conversation credentials on account change. Prevent duplicate requests during UI reruns. Display a helpful service error when FastAPI is unreachable.
-- [ ] Check English first. Then ask Dutch questions against the same English sources and verify that dates, amounts and exceptions survive translation.
-- [ ] Demonstrate a Dutch follow-up and a mixed policy and planning request. Show the worker's own shift details only in that worker's session. Keep UI controls for availability updates hidden until step 7 passes.
+- [x] Add a simple chat view, applicant and test-worker selector, and new conversation control. Use HTTPX to call FastAPI. Streamlit holds UI state and conversation credentials. FastAPI owns access decisions, tools and the gateway key.
+- [x] Clear displayed messages and conversation credentials on account change. Prevent duplicate requests during UI reruns. Display a helpful service error when FastAPI is unreachable.
+- [x] Check English first. Then ask Dutch questions against the same English sources and verify that dates, amounts and exceptions survive translation.
+- [x] Demonstrate a Dutch follow-up and a mixed policy and planning request. Show the worker's own shift details only in that worker's session. Keep UI controls for availability updates hidden until step 7 passes.
 
 **Pass when** a reviewer can switch from a worker to an applicant without seeing old messages and complete a Dutch follow-up from the UI. Confirm one submission produces one backend turn.
 
-Suggested commit — `feat: connect Streamlit chat and account switching to FastAPI`
+**Verified** — 35 backend tests and two Streamlit tests passed. The open-model UI run produced five requests for five submissions across reruns. Switching to Applicant cleared the worker conversation. The Dutch follow-up returned 19 January, 07:00–15:30. Travel reimbursement preserved €0.23/km, the 10 km minimum and the 60 km cap.
+
+**Issue and retest** — The first Dutch cancellation reply calculated 13 January at 15:00 but incorrectly said it had passed on 11 January. Python now derives the cutoff from the supplied policy and confirmed shift. Three regression cases cover the dates before, on and after the cutoff. The live retest gave the correct deadline and explained that planning must release the shift.
 
 ## 6. Verify behavior and compare model pairs
 

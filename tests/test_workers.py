@@ -22,6 +22,17 @@ PERIOD = DateRange(start=TODAY, end=date(2027, 1, 17))
 API = "http://planning"
 
 
+@pytest.mark.parametrize("day,passed", [(11, False), (13, False), (14, True)])
+def test_dutch_deadline(day, passed):
+    """Do not claim the cutoff has passed when the planning clock only gives a date."""
+    policy = next(p.text for p in read_documents() if p.id == "availability")
+    shift = {"date": "2027-01-15", "start": "15:00", "status": "confirmed"}
+    answer = agent.cancellation_guidance(date(2027, 1, day), [shift], policy, True)
+    assert "13-01-2027 om 15:00" in answer
+    assert "48 uur" in answer
+    assert ("verstreken" in answer) == passed
+
+
 @pytest.fixture(autouse=True)
 def planning_url(monkeypatch):
     """Direct planning calls to the mocked service regardless of local settings."""

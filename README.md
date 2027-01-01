@@ -1,6 +1,6 @@
 # FlexPunt chatbot
 
-## Phase 4 · Private conversation history
+## Phase 5 · Chat in English or Dutch
 
 Install Docker Desktop with Linux containers and Compose v2 or later. From the
 repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`
@@ -8,7 +8,25 @@ locally and keep `MODEL_PROFILE=open`. A key is required for live chat only.
 After changing the key, rerun the startup command.
 
     docker compose up --build --wait
+
+Open [FlexPunt chat](http://127.0.0.1:8501). The sidebar starts on **Applicant**.
+Choose a suggested question or type one. Select **Samira** to try a worker
+conversation. The following sequence checks both languages in one chat.
+
+1. Ask “When am I working this week?”
+2. Follow up with “En volgende week?” to check the 19 January shift.
+3. Ask “Kan ik mijn dienst van vrijdag 15 januari annuleren?” to combine a
+   schedule lookup and cancellation guidance. The demo cannot cancel a shift.
+
+**New chat** clears the displayed transcript and starts with a new HTTP client.
+Switching accounts also clears the draft, cookies and conversation ID. The old
+Redis thread expires separately. The account picker uses fictional test tokens
+and is suitable only for the local demo.
+
+Run the offline checks inside the containers.
+
     docker compose exec backend python -m pytest -q tests
+    docker compose exec frontend python -m pytest -q
     docker compose exec backend ruff check backend tests
 
 Open [the readiness endpoint](http://127.0.0.1:8000/health). Expect HTTP 200,
@@ -18,7 +36,7 @@ checkpoint, reads it back and deletes that thread. Health requests check Redis
 and the planning date without calling a model. If startup fails, inspect
 `docker compose logs backend planning redis`.
 
-Only the backend port is published, on localhost. The planning container shares
+Streamlit and FastAPI listen on localhost ports 8501 and 8000. The planning container shares
 the backend's loopback interface. Redis and the Chroma index have local
 volumes. Run `docker compose down` to stop the services and retain the volumes.
 
@@ -114,6 +132,8 @@ and the [implementation plan](docs/implementation-plan.md).
 
 | File | Responsibility |
 | --- | --- |
+| [frontend/app.py](frontend/app.py) | Streamlit chat, account selection and per-session HTTP client |
+| [frontend/test_app.py](frontend/test_app.py) | UI reruns, account resets and unavailable backend checks |
 | [backend/main.py](backend/main.py) | FastAPI lifecycle, temporary Redis checkpoint and local readiness checks |
 | [backend/config.py](backend/config.py) | Model pair definitions and profile validation |
 | [backend/auth.py](backend/auth.py) | Test credentials checked before model access |
