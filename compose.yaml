@@ -16,12 +16,16 @@ services:
         condition: service_healthy
     environment:
       MODEL_PROFILE: ${MODEL_PROFILE:-open}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       PLANNING_URL: ${PLANNING_URL:-http://127.0.0.1:8099}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - chroma-data:/app/.chroma
+      # Only public content is available to the Phase 2 indexer.
+      - ./documents/public:/app/documents/public:ro
+      - ./test-accounts.json:/app/test-accounts.json:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 10s
@@ -38,7 +42,7 @@ services:
     command: ["python", "/planning/api.py"]
 
   gateway-check:
-    # Only this opt-in service receives the key. Normal startup uses no credits.
+    # This optional probe runs independently of the chat endpoint.
     profiles: ["live"]
     build: .
     environment:

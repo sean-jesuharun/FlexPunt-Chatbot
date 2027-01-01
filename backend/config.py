@@ -19,3 +19,18 @@ def profile() -> str:
     if name not in PROFILES:
         raise ValueError("Unknown MODEL_PROFILE. Choose open or proprietary.")
     return name
+
+
+def gateway_options() -> dict:
+    """Allow only the approved open models and avoid automatic paid retries."""
+    if profile() != "open":
+        raise ValueError("Live calls are restricted to MODEL_PROFILE=open.")
+    key = os.getenv("AI_GATEWAY_API_KEY", "").strip()
+    if not key:
+        raise ValueError("Set AI_GATEWAY_API_KEY in .env.")
+    return {
+        "api_key": key,
+        "base_url": "https://ai-gateway.vercel.sh/v1",
+        "max_retries": 0,
+        "timeout": 45,
+    }

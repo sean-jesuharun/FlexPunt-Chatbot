@@ -92,16 +92,16 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Deliverable** — An applicant can ask about a job through FastAPI and receive a grounded answer from a real model.
 
-- [ ] Define `POST /chat` with a nonempty message and an optional conversation ID. Read the test token from the authorization header. Return an answer and a server-issued conversation ID. Reject client-supplied roles, worker IDs, visibility filters and history. Keep turns independent until step 4.
-- [ ] Resolve tokens against [test accounts](../test-accounts.json). No token means applicant. Reject malformed or unknown credentials. Enable public search first and keep worker-only capabilities closed until step 3.
-- [ ] Read the four public Markdown files. Preserve titles and tables. Use heading-aware splitting only for [vacancies](../documents/public/vacancies.md), producing three jobs and six public chunks overall. Record source, topic, visibility and stable chunk IDs.
-- [ ] Create a persistent Chroma collection per embedding model. Use cosine similarity. Rebuild when the source content, chunking rules or embedding model changes. Reuse unchanged indexes. Never mix vectors from different profiles.
-- [ ] Expose only `search_documents(query, as_of_date?)` to the applicant agent. Restrict the search to public records before ranking. Start with three results and include all vacancy sections for a request about every job.
-- [ ] Use LangChain's agent with a bounded tool loop. Require document support for company facts. Treat a nearest match as a candidate, check whether it answers the question and fall back to the public contact if support is missing. A greeting needs no search.
+- [x] Define `POST /chat` with a nonempty message and an optional conversation ID. Read the test token from the authorization header. Return an answer and a server-issued conversation ID. Reject client-supplied roles, worker IDs, visibility filters and history. Keep turns independent until step 4.
+- [x] Resolve tokens against [test accounts](../test-accounts.json). No token means applicant. Reject malformed or unknown credentials. Enable public search first and keep worker-only capabilities closed until step 3.
+- [x] Read the four public Markdown files. Preserve titles and tables. Use heading-aware splitting only for [vacancies](../documents/public/vacancies.md), producing three jobs and six public chunks overall. Record source, topic, visibility and stable chunk IDs.
+- [x] Create a persistent Chroma collection per embedding model. Use cosine similarity. Rebuild when the source content, chunking rules or embedding model changes. Reuse unchanged indexes. Never mix vectors from different profiles.
+- [x] Expose only `search_documents(query, as_of_date?)` to the applicant agent. Restrict the search to public records before ranking. Start with three results and include all vacancy sections for a request about every job.
+- [x] Use LangChain's agent with a bounded tool loop. Require document support for company facts. Treat a nearest match as a candidate, check whether it answers the question and fall back to the public contact if support is missing. A greeting needs no search.
 
 **Pass when** a live applicant request identifies the forklift certificate and experience requirement. An unsupported benefits question gets an honest answer and info@flexpunt.example. Inspect the tool list and model input for internal text, credentials and worker records.
 
-Suggested commit — `feat: answer applicant questions from public documents`
+**Verified** — DeepSeek and Qwen returned the forklift certificate and one-year experience requirements and listed all three jobs. Both the unsupported gym membership question and the request for an internal leave notice period returned the public contact without private facts. Offline tests inspected the tool schema, model inputs and citation checks. These checks verify which passages were retrieved. The model still judges whether their contents support its wording.
 
 ## 3. Add worker policies and live planning data
 

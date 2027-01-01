@@ -1,11 +1,10 @@
 """Opt-in connectivity test. Never execute a model-requested action."""
 
 import math
-import os
 
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
-from backend.config import PROFILES, profile
+from backend.config import PROFILES, gateway_options
 
 
 def echo(value: str) -> str:
@@ -15,20 +14,11 @@ def echo(value: str) -> str:
 
 def check() -> None:
     """Verify one tool request and one embedding using only the open profile."""
-    # Check the profile before constructing either client to prevent paid upgrades.
-    if profile() != "open":
-        raise SystemExit("Live checks are restricted to MODEL_PROFILE=open.")
-    key = os.getenv("AI_GATEWAY_API_KEY", "").strip()
-    if not key:
-        raise SystemExit("Set AI_GATEWAY_API_KEY in .env to run the live check.")
+    try:
+        options = gateway_options()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     chat, embedding = PROFILES["open"]
-    # Disable automatic retries so a failed probe cannot silently spend more credits.
-    options = {
-        "api_key": key,
-        "base_url": "https://ai-gateway.vercel.sh/v1",
-        "max_retries": 0,
-        "timeout": 45,
-    }
     stage = chat
     try:
         # Ask DeepSeek for a predictable tool call. Inspect it without running it.

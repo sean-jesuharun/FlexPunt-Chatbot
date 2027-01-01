@@ -1,19 +1,23 @@
 """FastAPI startup checks and local service readiness."""
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.redis import RedisSaver
+from pydantic import BaseModel, ConfigDict, Field
 from redis import Redis
 from redis.exceptions import RedisError
 
+from backend.agent import Answer, answer_question
+from backend.auth import validate_credentials
 from backend.config import profile
 
 
@@ -61,6 +65,34 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+class ChatRequest(BaseModel):
+    """Only user text and an optional thread reference may come from the UI."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    message: str = Field(min_length=1, max_length=2000)
+    conversation_id: UUID | None = None
+
+
+class ChatResponse(Answer):
+    """Return an opaque identifier alongside the verified public answer."""
+
+    conversation_id: UUID
+
+
+@app.post("/chat", dependencies=[Depends(validate_credentials)])
+def chat(request: ChatRequest) -> ChatResponse:
+    """Give each stateless turn a fresh ID until thread ownership is implemented."""
+    try:
+        reply = answer_question(request.message)
+    except Exception as exc:  # noqa: BLE001 - keep gateway errors and credentials private
+        logging.getLogger(__name__).warning("Chat failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            503,
+            "Chat unavailable. Please contact info@flexpunt.example.",
+        ) from None
+    return ChatResponse(**reply.model_dump(), conversation_id=uuid4())
 
 
 @app.get("/health")

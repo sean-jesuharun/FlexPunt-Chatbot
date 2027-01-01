@@ -1,10 +1,11 @@
 # FlexPunt chatbot
 
-## Phase 1 · Local services
+## Phase 2 · Public chat API
 
-This milestone brings up FastAPI, Redis and the supplied planning server. Chat and
-document search come later. Install Docker Desktop with Linux containers and
-Compose v2 or later. Run from the repository root.
+Install Docker Desktop with Linux containers and Compose v2 or later. From the
+repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`
+locally and keep `MODEL_PROFILE=open`. A key is required for live chat only.
+After changing the key, rerun the startup command.
 
     docker compose up --build --wait
     docker compose exec backend python -m pytest -q tests
@@ -21,17 +22,38 @@ Only the backend port is published, on localhost. The planning container shares
 the backend's loopback interface. Redis and the future Chroma index have local
 volumes. Run `docker compose down` to stop the services and retain the volumes.
 
+### Ask a public question
+
+Open [FastAPI's interactive docs](http://127.0.0.1:8000/docs), expand
+`POST /chat`, select **Try it out** and execute this request.
+
+```json
+{"message": "Can I drive a forklift as a freelancer? What do I need?"}
+```
+
+Expect an answer mentioning a valid forklift certificate and at least one year
+of experience, a list of supporting passage IDs and a new conversation ID.
+Each turn is independent. An optional conversation UUID grants no access to
+earlier turns. Omit the authorization header for an applicant. Valid test
+Bearer tokens still receive public answers only. Invalid credentials return
+401 and unexpected request fields return 422.
+
+Live questions use DeepSeek through Vercel AI Gateway. The first search embeds
+six public passages with Qwen. Chroma reuses them across restarts until the
+content, chunk structure or embedding model changes. Each search embeds its own
+query. The API checks cited IDs against the current retrieval results. The
+model still has to judge whether the passages support each statement.
+
 ### Optional live gateway check
 
-The commands above work without a key. To test the open-weight pair, copy
-`.env.example` to `.env` if it doesn't exist, set `AI_GATEWAY_API_KEY` locally
-and leave `MODEL_PROFILE=open`. The separate check uses gateway credits.
+Startup, health checks and automated tests work offline after building the image.
+The separate gateway check and chat requests use credits.
 
     docker compose run --rm --build gateway-check
 
 Expect one DeepSeek tool request for a harmless echo and one Qwen embedding
-with 4,096 finite values. The check refuses the proprietary profile. Only
-the check container receives the key. See [model IDs](docs/technology-stack.md#selected-model-pairs)
+with 4,096 finite values. Both the backend and the probe refuse proprietary
+model calls. See [model IDs](docs/technology-stack.md#selected-model-pairs)
 and the [implementation plan](docs/implementation-plan.md).
 
 ## Where to start reading the code
@@ -40,6 +62,10 @@ and the [implementation plan](docs/implementation-plan.md).
 | --- | --- |
 | [backend/main.py](backend/main.py) | FastAPI lifecycle, temporary Redis checkpoint and local readiness checks |
 | [backend/config.py](backend/config.py) | Model pair definitions and profile validation |
+| [backend/auth.py](backend/auth.py) | Test credentials checked before model access |
+| [backend/retrieval.py](backend/retrieval.py) | Public Markdown splitting, persistent indexing and cosine search |
+| [backend/agent.py](backend/agent.py) | Bounded LangChain agent, citation checks and human handoff |
+| [tests/test_public.py](tests/test_public.py) | Offline public retrieval, access and agent tests |
 | [backend/gateway_check.py](backend/gateway_check.py) | Explicit live verification of tool calling and embeddings |
 | [tests/test_baseline.py](tests/test_baseline.py) | Offline tests for service failures, cleanup and model selection |
 | [compose.yaml](compose.yaml) | Service boundaries, private networking and persistent storage |
