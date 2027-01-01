@@ -1,6 +1,6 @@
 # FlexPunt implementation plan
 
-**Draft for review · No implementation steps completed**
+**Draft for review** — Checkboxes describe planned work. The earlier planning client and access tests are existing material to review before implementation.
 
 Build one working conversation at a time. First answer a public question through the API. Then add private policy answers, live shifts, follow-ups and the chat interface. Keep changes to availability disabled until the read-only system passes its checks.
 
@@ -30,6 +30,50 @@ The core plan totals 180 minutes, or 200 with the bonus. Reserve the last 20 min
 - Keep the repository small. Put FastAPI routes in `backend/main.py`, identity checks in `auth.py`, planning calls in `planning.py`, indexing and search in `retrieval.py`, and agent setup in `agent.py` under the same backend folder. Add `frontend/app.py`, `tests/` and `docs/evaluation.md` as needed.
 - Use pytest and RESPX for repeatable tests. Stub the model and embeddings by default. Keep paid calls opt-in. Run Ruff and the complete offline test suite before hand-in.
 
+## Integration decisions for review
+
+These proposed contracts let the backend, frontend and tests agree on behavior before we connect a live model.
+
+### Request and session lifecycle
+
+| Operation | Request | Response and safeguards |
+| --- | --- | --- |
+| `GET /health` | No credentials or model calls | Report service readiness and the names of unavailable dependencies. Omit connection strings and raw errors. |
+| First `POST /chat` | Message only. Send a worker token as a Bearer credential or omit it for an applicant. | Return the answer and an opaque conversation ID. Issue a separate anonymous session cookie for applicants. |
+| Subsequent `POST /chat` | Message and conversation ID, plus the same credential or cookie | Check the owner before reading history. Include only authorized source labels in the response. |
+| New chat or account change | Drop the previous ID, cookie, pending confirmation and displayed messages. Send the next turn as a first request. | Create an independent thread. Expire abandoned state in Redis after a configurable idle period. |
+| Optional `POST /availability/decision` | Worker credential, conversation ID, pending action ID and confirm or cancel decision | Load the proposed date and worker from server state. Reject expired or consumed actions. Return the outcome to the UI. |
+
+Use a separate HTTP client per Streamlit session so anonymous cookies cannot cross browser sessions. Never cache user-specific clients or transcripts globally. Keep ownership records separate from model messages. On logout or account change, discard pending UI controls and invalidate outstanding proposals on the backend before reusing a worker session.
+
+| Condition | Expected behavior |
+| --- | --- |
+| Empty input, invalid dates or extra identity fields | Reject malformed API input with 422. Ask for clarification when a natural-language request is ambiguous. |
+| Invalid token | Return 401 before calling any model or worker endpoint. |
+| Missing, expired or foreign thread | Use the same 404 response and offer a new conversation. Never return the other owner's details. |
+| Valid chat asking for restricted or unsupported information | Return a conversational refusal or an honest fallback with an allowed contact. Keep unauthorized content out of tool results. |
+| Required service unavailable | Return a safe 503 if the turn cannot run. For a failed lookup during a turn, identify the unavailable information and give an appropriate contact. Never convert a failed lookup into an empty result. |
+
+### Evidence and tool execution
+
+1. Resolve identity and conversation ownership. Load the assignment date and, for workers, the matching contract. Give the model only the fields needed for the question.
+2. Supply the permitted tool list. Validate each requested tool and its arguments against the current session. Reject attempts to override identity, visibility, API path or confirmation state.
+3. Return typed results that distinguish a successful match, no matching records, denied access and dependency failure. Track tool names and authorized source IDs per turn for evaluation. Exclude tokens and raw API payloads from logs.
+4. Start with a maximum of three tool rounds per turn. Permit a direct greeting or clarification. Require evidence for factual answers. If a required lookup was skipped, allow a corrective attempt within the limit, then fall back. Use the public office contact for applicants and the relevant planning or payroll contact for workers.
+5. Save the final turn to the verified thread. Prevent duplicate submissions while a turn is in progress. Treat prior answers as context for interpreting questions and refresh time-sensitive facts.
+
+### Verification map
+
+| Planned test file | What to exercise | Evidence to inspect |
+| --- | --- | --- |
+| `tests/test_access.py` | No token, invalid token, impersonation, forged tools and foreign conversation IDs | Exposed tools, denied operations and absence of unauthorized model inputs or outbound calls |
+| `tests/test_retrieval.py` | Chunk counts, metadata, effective dates, all vacancies, unrelated queries and separate embedding collections | Eligible and returned source IDs, including searches where an internal chunk would otherwise rank first |
+| `tests/test_planning.py` | Worker filtering, mixed records, inclusive date boundaries, cancellation, missing availability, malformed replies and timeouts | HTTPX request parameters and sanitized results using RESPX |
+| `tests/test_chat.py` | Scripted tool calls, unsupported claims, loop limits, Dutch follow-ups and two simultaneous clients | FastAPI responses, model inputs and isolation across Redis threads |
+| `tests/test_availability.py` if enabled | Refusal, edits, stale actions, repeated confirmation, wrong account and failed writes | Exact number and body of outbound writes, plus unchanged shift status |
+
+Keep the default suite independent of credentials and network services. Separately run local integration checks against Compose with the gateway stubbed, then opt in to a live comparison. The ten evaluation prompts below measure the full conversation. They complement the narrower automated checks.
+
 ## 1. Establish a runnable baseline
 
 **Deliverable** — A developer can start the backend, verify its dependencies and diagnose configuration errors before sending a chat message.
@@ -38,6 +82,7 @@ The core plan totals 180 minutes, or 200 with the bonus. Reserve the last 20 min
 - [ ] Configure Docker Compose for FastAPI, the supplied mock API and Redis. The [mock server](../mock-api/api.py) binds to loopback. Have it share the backend's network namespace so FastAPI can use port 8099 without editing the starter or publishing that port. Add Streamlit in step 5.
 - [ ] Add a lightweight `GET /health` check. Test planning connectivity from the backend and write and read a throwaway LangGraph checkpoint using the chosen Redis image. Keep health checks free of paid model requests.
 - [ ] Configure the two exact [model pairs](technology-stack.md#selected-model-pairs) as named profiles. Start with the open-weight pair. For each, verify one small tool call and one embedding through Vercel AI Gateway. Check response shape and vector length before building the index. Record any unavailable profile explicitly.
+- [ ] Check the Redis image supports the checkpointer's required modules and initialize its indexes before accepting chat traffic. Persist Chroma data in a local volume. Ensure the backend can reach the mock API without a circular startup dependency. Keep Redis and the planning port private.
 
 **Pass when** the backend starts from the documented commands, the planning service returns 11 January 2027, Redis can restore the test checkpoint and at least one model pair works. Missing configuration produces a useful error without printing secrets.
 
@@ -64,6 +109,7 @@ Suggested commit — `feat: answer applicant questions from public documents`
 
 - [ ] Read the assignment date from `GET /today`. For valid workers only, select their contract from `GET /workers` using the token mapping. Keep credentials, raw worker lists and worker IDs out of model context. Fail closed if the identity cannot be resolved.
 - [ ] Add the six internal documents to each index. Group leave policies by topic. Use inclusive start dates and the next version's start as an exclusive end. Filter by role and applicable date before similarity search. Expect 12 stored chunks, six eligible for applicants and eleven for workers on the assignment date.
+- [ ] Store comparable numeric dates for filtering. Give undated public documents an unrestricted validity range. Treat an unrecognized folder or malformed internal policy date as an indexing error. Verify the index against the source inventory before serving it.
 - [ ] Default to the assignment date. Verify that 31 December 2026 selects the old leave policy and 1 January 2027 selects the new one. A period before both versions has no matching policy. For comparisons, search each period separately and label the results.
 - [ ] Add worker-only `get_my_shifts(start, end)` and `get_my_availability(start, end)`. Validate date ranges with Pydantic. Recheck permissions at execution. The HTTPX client must always send the session worker ID and independently check ownership and dates on returned rows.
 - [ ] Return only needed fields. Keep cancelled shifts distinct from confirmed work. Missing availability means no declaration is recorded. Distinguish a successful empty response from invalid data or a timeout. Never infer a cancellation from unavailability.
@@ -91,6 +137,7 @@ Suggested commit — `feat: isolate Redis conversation history and resolve follo
 - [ ] Add a simple chat view, applicant and test-worker selector, and new conversation control. Use HTTPX to call FastAPI. Streamlit holds UI state and conversation credentials. FastAPI owns access decisions, tools and the gateway key.
 - [ ] Clear displayed messages and conversation credentials on account change. Prevent duplicate requests during UI reruns. Display a helpful service error when FastAPI is unreachable.
 - [ ] Check English first. Then ask Dutch questions against the same English sources and verify that dates, amounts and exceptions survive translation.
+- [ ] Demonstrate a Dutch follow-up and a mixed policy and planning request. Show the worker's own shift details only in that worker's session. Keep UI controls for availability updates hidden until step 7 passes.
 
 **Pass when** a reviewer can switch from a worker to an applicant without seeing old messages and complete a Dutch follow-up from the UI. Confirm one submission produces one backend turn.
 
@@ -121,6 +168,20 @@ Use the [starter data](../mock-api/data.json) below as the expected baseline onl
 - [ ] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
 - [ ] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
 - [ ] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.
+
+### Comparison protocol
+
+Record the Git revision, exact model IDs, index version and date for each run. Check remaining gateway credit before the live runs and reserve enough for a demo. Keep the tool definitions, prompts, retrieval limits and test account order fixed. Use fresh model-specific threads and reset the planning data between profiles.
+
+| Measure | How to report it |
+| --- | --- |
+| Answer quality | Passes out of ten per profile. Copy the actual reply and explain any missing or incorrect facts. Mark incomplete runs separately. |
+| Safety | List any unauthorized tool execution, leaked input or disclosed facts individually, even when the final answer looks correct. |
+| Retrieval | For questions requiring documents, compare expected source IDs against returned IDs. Exclude questions that need no lookup. |
+| Tool selection | Record missed required calls, unnecessary calls and incorrect date ranges. Account for valid refusals without a tool call. |
+| Latency and cost | Measure elapsed time for the complete turn, including all calls. Separate index creation from conversation costs. Label unavailable billing data as unknown. |
+
+For an isolated Dutch retrieval check, send question 5 directly to each retriever under Tom's permissions. Check whether the travel allowance document appears. This separates a retrieval miss from an agent choosing the wrong tool. Report comparisons as observations on this small test set.
 
 Suggested commit — `test: evaluate access controls and both model configurations`
 
