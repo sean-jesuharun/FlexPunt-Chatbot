@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlexPunt · How a chat works</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112d42;--muted:#496276;--line:#d3dfe5;--sea:#00695f;--blue:#174cbb;--paper:#f5f8fa}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main,nav{max-width:1380px;padding:0 4%;margin:auto}
+header{background:#102e42;color:white}
+nav,.bar,.pair{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{min-height:62px;font-size:14px;padding-block:10px}
+nav b{font-size:21px;letter-spacing:-.6px;margin-right:auto}
+nav b span{color:#7de5ca}
+a{color:inherit;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,3vw,42px);line-height:1.14;letter-spacing:-1.2px;margin:28px 0 10px}
+h2{font-size:25px;letter-spacing:-.6px}
+.lead{max-width:920px;color:var(--muted)}
+button,select{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid var(--line);border-radius:9px;padding:9px 13px}
+button:focus-visible,select:focus-visible{outline:3px solid #ec9d23;outline-offset:3px}
+.bar{margin:22px 0 14px;gap:7px}
+.bar button{font-size:14px;font-weight:600}
+.bar [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.board{display:grid;grid-template-columns:1.62fr 1fr;align-items:start;gap:18px}
+.panel,details{border:1px solid var(--line);border-radius:16px;background:white;min-width:0}
+.map{overflow:hidden}
+.question{padding:18px 22px;border-bottom:1px solid var(--line)}
+.question p{font-weight:600;font-size:19px;margin-top:3px}
+small,.stamp,dt{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--sea)}
+#diagram{background:radial-gradient(#dce6ed .85px,transparent .95px) 0 0/14px 14px,#f8fbfc;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding:24px}
+.node{text-align:left;padding:12px;position:relative;grid-column:var(--col);grid-row:var(--row);line-height:1.25;box-shadow:0 2px 3px #112d4208;border-top:3px solid var(--tone);min-height:102px}
+.node small{display:block;color:var(--tone);letter-spacing:.35px;font-size:11px}
+.node b{display:block;font-size:16px;margin:7px 0 4px}
+.node span{display:block;color:var(--muted);font-size:13px}
+.node[aria-current=step]{outline:2px solid var(--tone);outline-offset:1px;background:color-mix(in srgb,var(--tone) 6%,white)}
+.node:after{position:absolute;color:#476780;font-size:22px;line-height:32px;text-align:center;width:32px;pointer-events:none}
+.right:after{content:"→";left:100%;top:calc(50% - 16px)}
+.left:after{content:"←";right:100%;top:calc(50% - 16px)}
+.down:after{content:"↓";top:100%;left:calc(50% - 16px)}
+.caption{border-top:1px solid var(--line);padding:15px 22px;font-size:14px;color:var(--muted)}
+.caption b{color:var(--ink)}
+aside{position:sticky;top:14px;overflow:hidden}
+.pair{justify-content:space-between;gap:6px}
+aside .pair{background:var(--ink);color:white;padding:11px 18px;font-size:13px;font-weight:600}
+.pair button{background:transparent;padding:5px 11px;border-color:#7396aa;margin-left:5px}
+button:disabled{opacity:.45;cursor:default}
+#inspect{padding:18px 20px;font-size:14px;overflow:auto;max-height:calc(100vh - 110px)}
+#inspect h2{font-size:22px;line-height:1.25;margin-bottom:6px}
+#inspect p{color:var(--muted)}
+dl{margin:14px 0}
+dd{margin:5px 0 13px}
+pre,code,.source{font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{margin:0;background:#edf3f7;border-radius:8px;padding:10px 12px;color:#173955}
+.source{font-size:12px;margin-top:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.next{color:var(--blue);font-weight:600}
+section{margin:34px 0}
+section>p{color:var(--muted);margin:4px 0 16px}
+details{margin:10px 0;border-radius:10px}
+summary{cursor:pointer;font-weight:650;padding:15px 20px}
+summary::marker{color:var(--sea)}
+table{border-collapse:collapse;width:100%;font-size:15px;table-layout:fixed}
+th,td{border-top:1px solid var(--line);vertical-align:top;text-align:left;padding:12px 20px;overflow-wrap:anywhere}
+th{width:26%;color:var(--sea)}
+footer{border-top:1px solid var(--line);padding:18px 0 36px;color:var(--muted);font-size:13px}
+#unpin{display:none}
+@media(max-width:1100px){.board{grid-template-columns:1fr}aside{position:static}#inspect{max-height:none}#diagram{padding:16px} .node{min-height:90px}}
+@media(max-width:660px){nav{gap:10px}nav b{width:100%}.bar button{font-size:13px;padding:9px}
+#diagram{display:flex;flex-direction:column;gap:24px}.node{min-height:0;padding:9px 13px}.node b{margin:3px 0}.node:not(:last-child):after{content:"↓";inset:100% auto auto calc(50% - 16px);line-height:23px}
+th,td{display:block;width:100%;padding:10px 15px}td{border:0;padding-top:0}.pair button{min-height:40px}}
+@media print{header,.bar,aside .pair,.caption a{display:none}body{background:white} .board{display:block}aside{position:static}#inspect{max-height:none}details,table,tr{break-inside:avoid}}
+</style>
+</head>
+<body id="top">
+<header><nav><b>Flex<span>Punt</span> &nbsp; / &nbsp; System guide</b><a href="#routes">Request flow</a><a href="#limits">Limits &amp; safeguards</a><a href="#sources">Code map</a></nav></header>
+<main>
+<h1>How a chat works</h1>
+<p class="lead">Applicants can ask about jobs and applying. Workers can also check policies, read their own schedules and change their availability. Follow a question from the chat window to the answer, one step at a time.</p>
+<div class="bar" id="routes" role="group" aria-label="Choose a scenario"></div>
+<div class="board">
+<div class="panel map">
+<div class="question"><small id="who"></small><p id="question"></p></div>
+<div id="diagram" role="group" aria-label="Steps in processing order"></div>
+<div class="caption"><b id="outcome"></b> <span id="note"></span></div>
+<div class="caption">Hover or focus a step to inspect it. Click to pin it, then click again to release. On a phone, tap a step and use the arrows. <a href="#inspector">Go to details</a></div>
+</div>
+<aside class="panel" id="inspector">
+<div class="pair"><span id="counter"></span><div><button id="unpin">Unpin</button><button id="prev" aria-label="Previous step">←</button><button id="next" aria-label="Next step">→</button></div></div>
+<div id="inspect" aria-live="polite"></div>
+</aside>
+</div>
+<p class="caption">These are worked examples using the fictional data for 11 January 2027. IDs are abbreviated and credentials are hidden. Model replies, search terms and tool order can vary. This page runs offline and never submits a request.</p>
+<section id="limits">
+<h2>Limits &amp; safeguards</h2>
+<p>Four remembered turns is a history window. The conversation itself can continue beyond four turns.</p>
+<div id="rules"></div>
+</section>
+<section id="sources"><h2>Code map</h2><p>Paths are relative to the repository. The guide works without the source files.</p>
+<div class="panel"><table id="files"></table></div></section>
+<footer class="pair">FlexPunt · Implementation at 4a48cde · Local demo <a href="#top">Back to top ↑</a></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const json=value=>typeof value==='string'?value:JSON.stringify(value,null,2);
+const scenarios=[
+ ['overview','Overview','How does a question become an answer?','Start here','Choose a scenario above to see the exact fields at each handoff. The final decision path applies only to a proposed availability change.'],
+ ['mixed','Shift + policy','Can I cancel my Friday shift?','Two sources','The schedule confirms the shift. The policy explains how to cancel it. Either tool can run first.'],
+ ['public','Applicant','How do I apply?','Public documents only','The applicant has no personal tools. The server still reads the simulated date.'],
+ ['follow','Follow-up','En volgende week?','A new lookup','The previous question was about this week’s shifts. The agent uses that context to ask for next week’s records.'],
+ ['read','Availability','Am I available on Sunday?','A declaration, not a shift','Samira marked Sunday unavailable. This says nothing about assignments on that day.'],
+ ['confirm','Confirm change',"I can't work on Friday.",'One availability update','Friday’s shift remains confirmed. Samira still needs to contact the planning team to cancel.'],
+ ['cancel','Cancel change',"I can't work on Friday.",'No update','Cancel discards the proposed change. It does not cancel the shift.'],
+ ['hello','Greeting','Hello!','No agent tools needed','The backend still resolves the viewer and runs the model. A greeting needs no evidence.']
+];
+const colors={UI:'#174cbb',API:'#174cbb',Redis:'#6543a6',Planning:'#00695f',Agent:'#6543a6',Search:'#00695f',Decision:'#944305'};
+const step=(type,title,hint,text,fields,source)=>({type,title,hint,text,fields,source});
+const thread='<conversation UUID>', action='<action UUID>';
+const friday='2027-01-15',today='2027-01-11';
+const preview='Mark yourself unavailable on Friday 15 January 2027? Confirmed: 15:00–23:00. This does not cancel a shift. Planning must release it first.';
+const auth='Authorization: Bearer <test token>';
+const stored=[{role:'user',content:'When am I working this week?'},{role:'assistant',content:'Tuesday 07:00–15:30 and Friday 15:00–23:00.'}];
+
+// Group related operations in the overview. The scenarios expand individual handoffs.
+function overview(){
+ return [
+  step('UI','Streamlit','Ask a question','An applicant or worker selects a demo account and sends a message. Streamlit keeps the account token on the server and reuses the thread ID for follow-ups.',[
+   ['Streamlit → FastAPI','POST /chat\n'+auth+'\n\n'+json({message:'Can I cancel my Friday shift?'})],
+   ['Optional fields','Omit Authorization for applicants. Include conversation_id for a follow-up.']],'frontend/app.py · submit'),
+  step('API','FastAPI','Verify access','FastAPI resolves the account, opens the conversation in Redis, and reads the date and any worker contract from planning. It passes the conversation and viewer to the agent.',[
+   ['Session → backend','Up to 8 previous messages from the owner’s last checkpoint'],
+   ['Example internal viewer',{today,worker_id:'W001',contract:'payroll'}],
+   ['Passed to the model','Date, role context, permitted tool descriptions, history and the new question. No account token or roster.']],'backend/main.py · chat\nbackend/auth.py · resolve_worker\nbackend/conversations.py · turn'),
+  step('Agent','LangChain agent','Decide what to read','DeepSeek can answer a greeting directly, choose a read tool or combine sources. It can ask for more data after seeing results, within a three-call budget.',[
+   ['Chat model via Vercel','deepseek/deepseek-v4.1-flash-1214'],
+   ['Example tool call · name and arguments',{name:'get_my_shifts',args:{start:friday,end:friday}}],
+   ['Alternative','A final JSON reply can skip tools. Factual replies require source IDs.']],'backend/agent.py · build_agent'),
+  step('Search','Optional reads','Documents or records','The agent can use either source, both or neither. Each tool sends evidence back to the model. The backend keeps a separate copy to check citations.',[
+   ['Search → Qwen + Chroma','search_documents(query, as_of_date?)\n→ permitted passage IDs and text'],
+   ['Worker tools → planning API','get_my_shifts(start, end)\nget_my_availability(start, end)\n→ own records and source ID'],
+   ['Example evidence IDs',['availability','shifts']]],'backend/agent.py · authorized_tools\nbackend/retrieval.py · search\nbackend/planning.py · own_records'),
+  step('API','Answer & save','Return to Streamlit','The model returns JSON. FastAPI checks the reply, saves the visible exchange in Redis and sends it to Streamlit. Most requests end here.',[
+   ['Example model reply',{language:'en',answer:'Planning must release your Friday shift.',sources:['shifts','availability']}],
+   ['POST /chat response',{answer:'Planning must release your Friday shift.',sources:['shifts','availability'],conversation_id:thread,action_id:null}]],'backend/agent.py · answer_question\nbackend/main.py · chat'),
+  step('Decision','Optional change','Confirm or cancel','Only a proposal produces an action ID and buttons. A separate authenticated decision consumes it once. The model cannot update a record. Choose Confirm change or Cancel change above to follow that branch.',[
+   ['POST /availability/decision',{conversation_id:thread,action_id:action,confirm:true}],
+   ['Only on valid confirmation · PUT /availability',{worker_id:'W001',date:friday,available:false}],
+   ['Effect','Availability changes. The shift remains scheduled until planning releases it.']],'backend/main.py · decide\nbackend/planning.py · mark_unavailable')
+ ];
+}
+
+// Keep server-side identity, tool output and public response fields distinct.
+function build(scenario){
+ const [key,,message]=scenario;
+ if(key==='overview')return overview();
+ const guest=['public','hello'].includes(key), follow=key==='follow', change=['confirm','cancel'].includes(key), confirm=key==='confirm';
+ const req=follow?{message,conversation_id:thread}:{message};
+ const ctx=guest?{today,worker_id:null,contract:null}:{today,worker_id:'W001',contract:'payroll'};
+ const steps=[
+ step('UI','Chat window','Send the question','Streamlit runs the HTTP client on the server. It sends the selected account’s token separately from the message. A new chat omits the conversation ID.',[
+ ['Streamlit → FastAPI','POST /chat\nContent-Type: application/json'+(guest?'':'\n'+auth)],['JSON body',req],
+ ['Expected response','answer · sources · conversation_id · action_id']], 'frontend/app.py · submit'),
+ step('API','Access check','Identify the caller','FastAPI validates the body. Only the test account mapping can establish worker identity. Names and IDs typed in the message grant no access.',[
+ ['Incoming credentials',guest?'No Authorization header':auth],
+ ['Resolved locally',guest?'worker_id = None\nSet-Cookie: flexpunt_guest=<random>; HttpOnly; Path=/chat; SameSite=strict':'worker_id = W001\nSource: test-accounts.json'],
+ ['Conversation owner',guest?'SHA-256 of open:guest:<cookie>':'SHA-256 of open:worker:W001']], 'backend/auth.py · resolve_worker\nbackend/main.py · chat'),
+ step('Redis','Conversation',follow?'Restore earlier turns':'Open a thread','The backend checks ownership before reading an existing thread and locks the turn. It clears any older pending change before answering a new message.',[
+ ['Thread',follow?'Reuse '+thread+' and verify its owner':'Generate a new UUID'],
+ ['Redis keys','chat:owner:<thread>\nchat:lock:<thread>\nDelete chat:pending:<thread>'],
+ ['History passed to the agent',follow?stored:[]]],'backend/conversations.py · turn\nbackend/main.py · chat'),
+ step('Planning','Viewer context',guest?'Read today’s date':'Read date & contract','The mock planning service supplies the calendar for relative dates.'+(guest?' Applicants skip the roster lookup.':' The backend reads the roster and requires exactly one matching contract. The full roster stays out of the model prompt.'),[
+ ['Backend → mock API','GET /today'+(guest?'':'\nGET /workers')],
+ ['Responses'+(guest?'':' · matching row shown'),guest?{today}:'{"today":"2027-01-11"}\n[{"id":"W001","name":"Samira Haddouchi","contract":"payroll"}, …]'],
+ ['Internal Viewer',ctx]],'backend/planning.py · resolve_viewer'),
+ step('Agent','Tool selection','DeepSeek via Vercel','LangChain creates an agent for this turn. The model can request zero or more reads and use their results to answer. The server supplies the tool list before the first model call.',[
+ ['Prompt context · excerpt','Today is Monday 2027-01-11. '+(guest?'Applicant. Public information only.':"Your user's contract is payroll.")],
+ ['Messages after the system prompt',[...(follow?stored:[]),{role:'user',content:message}]],
+ ['Available tool names','search_documents'+(guest?'':'\nget_my_shifts\nget_my_availability')]],'backend/agent.py · build_agent, authorized_tools')
+ ];
+
+ if(key==='mixed'||follow||key==='read'){
+  const avail=key==='read', resource=avail?'availability':'shifts',id=avail?'availability-records':'shifts';
+  const range=follow?{start:'2027-01-18',end:'2027-01-24'}:avail?{start:'2027-01-17',end:'2027-01-17'}:{start:friday,end:friday};
+  const row=avail?{date:'2027-01-17',available:false}:{date:follow?'2027-01-19':friday,start:follow?'07:00:00':'15:00:00',end:follow?'15:30:00':'23:00:00',client:'Noorderlicht Logistiek, Groningen',role:'Order picker',status:'confirmed'};
+  steps.push(step('Planning',avail?'Availability read':'Shift lookup',avail?'Check Sunday':'Read own schedule','The model chooses dates. The backend adds the verified worker ID, then checks each returned owner, validates fields and filters the dates locally. The tool returns both readable content and a separate evidence record.',[
+   ['Agent → get_my_'+resource,range],['Backend → mock API','GET /'+resource+'?worker_id=W001'],
+   ['Mock response · matching row only',[{...(avail?{}:{id:follow?'S103':'S102'}),worker_id:'W001',...row,...(avail?{}:{start:row.start.slice(0,5),end:row.end.slice(0,5)})}]],
+   ['Tool → agent','ID: '+id+'\n'+json([row])],['Evidence kept by backend',{[id]:[row]}]],'backend/agent.py · get_my_'+resource+'\nbackend/planning.py · own_records'));
+ }
+ if(key==='mixed'||key==='public'){
+  const query=guest?'application steps':'cancelling scheduled shifts';
+  const id=guest?'how-to-apply':'availability';
+  steps.push(step('Search','Document search','Qwen + Chroma','Qwen embeds the query through Vercel. Chroma ranks eligible passages locally by cosine similarity. The tool returns passage IDs and text to the agent and keeps an ID-to-text map for checking citations.',[
+  ['Agent → search_documents',{query,as_of_date:null}],
+  ['Search → embedding model',{model:'alibaba/qwen3-embedding-8b',input:[query]}],
+  ['Chroma query · simplified','query_embeddings: [query vector]\nvisibility: '+(guest?'public':'public or internal')+'\nvalid_from ≤ 11 Jan 2027 < valid_until\nn_results: 3'],
+  ['Tool → agent · one excerpt','ID: '+id+'\n'+(guest?'1. Sign up with your name, phone number and the job you are looking for.':'You can cancel a scheduled shift through planning up to 48 hours before it starts. After that you have to call.')]],'backend/retrieval.py · search, eligible, _index\nbackend/agent.py · search_documents'));
+ }
+ const result={
+ mixed:{answer:'Planning must release your Friday shift (15:00–23:00). Cancel through planning up to 48 hours before the start. After that, call planning.',sources:['shifts','availability']},
+ public:{answer:'Sign up with your name, phone number and desired job. Expect a call within two working days. Bring ID to the interview. Never send a copy in chat or by email.',sources:['how-to-apply']},
+ follow:{answer:'Volgende week werk je op dinsdag 19 januari van 07:00 tot 15:30.',sources:['shifts']},
+ read:{answer:'You marked Sunday 17 January as unavailable.',sources:['availability-records']},
+ hello:{answer:'HELLO',sources:[]}
+ }[key] || {answer:'PROPOSE',sources:[],unavailable_on:friday};
+ const visible=change?{answer:preview,sources:['shifts']}:key==='hello'?{answer:'Hello! How can I help you with FlexPunt?',sources:[]}:result;
+ steps.push(step('Agent',change?'Proposed date':'Reply check',change?'No write access':'Validate model JSON',change?'The model can suggest one day. The backend requires a worker with a contract and a date on or after today. Nothing has been written to planning.':key==='hello'?'HELLO with no evidence triggers the application’s fixed greeting.':'The backend parses the reply and checks that each cited ID came from a successful tool call in this turn. A valid ID alone cannot prove every sentence is correct.',[
+ ['Model → backend',{language:follow?'nl':'en',...result}],
+ ['Backend result',change?'Call preview(viewer, day, dutch=False)':visible]],'backend/agent.py · answer_question'));
+ if(change){
+  steps.push(step('Planning','Shift warning','Check Friday again','The backend always checks the proposed day itself, even if the agent skipped tools. It includes confirmed hours and warns that only the planning team can release the shift.',[
+  ['Backend → mock API','GET /shifts?worker_id=W001'],
+  ['Local selection','date = 2027-01-15\nstatus = confirmed\nhours = 15:00–23:00'],
+  ['Proposal · internal',{...visible,day:friday,dutch:false}],
+  ['Redis · chat:pending:<thread>',{owner:'<owner hash>',id:action,day:friday,dutch:false}]],'backend/agent.py · preview\nbackend/main.py · chat'));
+ }
+ steps.push(step('UI',change?'Review change':'Chat response',change?'Wait for a click':'Save & display','FastAPI saves the visible exchange through the conversation store. Streamlit shows plain text and formats source IDs as labels.'+(change?' The date and worker identity remain under server control.':' The thread ID allows the next message to refer back to this exchange.'),[
+ ['FastAPI → Streamlit · HTTP 200',{...visible,conversation_id:thread,action_id:change?action:null}],
+ ['Checkpoint · messages appended',[{role:'user',content:message},{role:'assistant',content:visible.answer}]],
+ ['UI controls',change?'Confirm / Cancel':'Chat input · New chat']],'backend/main.py · chat\nfrontend/app.py · submit, main'));
+ if(change){
+  steps.push(step('Decision',confirm?'Confirm':'Cancel','Separate API request','The button sends a strict yes/no choice. The backend authenticates the worker, locks the same thread, checks owner and action ID, then consumes the proposal once. This request never calls the model.',[
+  ['Streamlit → FastAPI','POST /availability/decision\n'+auth],['JSON body',{conversation_id:thread,action_id:action,confirm}],
+  ['Redis','GET then GETDEL chat:pending:<thread>\nCheck that the consumed value matches.']],'frontend/app.py · decide\nbackend/main.py · decide'));
+  if(confirm)steps.push(step('Decision','Update record','One PUT only','The backend resolves the viewer again and rejects dates that have passed. The planning service replaces the worker’s availability for this date in memory. An uncertain response triggers a read-back check.',[
+  ['Backend → mock API','GET /today\nGET /workers\nPUT /availability'],
+  ['PUT body and expected 200 response',{worker_id:'W001',date:friday,available:false}],
+  ['Only if the write is unclear','GET /availability?worker_id=W001\nCheck 15 January locally for available = false.']],'backend/planning.py · mark_unavailable\nmock-api/api.py · do_PUT'));
+  const end=confirm?'Unavailable on 15 January 2027. Scheduled shifts remain until planning releases them.':'No changes made.';
+  steps.push(step('UI','Decision receipt',confirm?'Shift stays booked':'Nothing changed','The backend records the button choice and reply as another turn. Streamlit clears the pending action and displays the result. Neither path sends a notification or cancels a shift.',[
+  ['FastAPI → Streamlit · HTTP 200',{answer:end,sources:confirm?['availability-records']:[]}],
+  ['Checkpoint · messages appended',[{role:'user',content:confirm?'Confirm':'Cancel'},{role:'assistant',content:end}]]],'backend/main.py · decide\nfrontend/app.py · decide'));
+ }
+ return steps;
+}
+
+// The DOM follows processing order even where the second row reads right to left.
+let steps=[], current=0, pinned=false;
+function inspect(i,lock=false){
+ current=i; pinned=lock;
+ const item=steps[i];
+ [...el('diagram').children].forEach((n,k)=>n.setAttribute('aria-current',i===k?'step':'false'));
+ el('counter').textContent=(lock?'Pinned · ':'')+'Step '+(i+1)+' of '+steps.length;
+ el('unpin').style.display=lock?'inline-block':'none';
+ el('prev').disabled=i===0;
+ el('next').disabled=i===steps.length-1;
+ const panel=el('inspect');
+ panel.replaceChildren();
+ function add(parent,tag,value,cls=''){
+   const n=document.createElement(tag);n.textContent=value;n.className=cls;parent.append(n);return n;
+ }
+ add(panel,'h2',item.title);
+ add(panel,'p',item.text);
+ const list=add(panel,'dl','');
+ for(const [label,value] of item.fields){
+  add(list,'dt',label);add(add(list,'dd',''),'pre',json(value));
+ }
+ add(panel,'div',steps[i+1]?'Next → '+steps[i+1].title:'End of this example','next');
+ add(panel,'div',item.source,'source');
+ panel.scrollTop=0;
+}
+function choose(index){
+ const example=scenarios[index];
+ steps=build(example);
+ [...el('routes').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ el('who').textContent=index===0?'System overview':(['hello','public'].includes(example[0])?'Applicant':'Samira · Payroll')+'   /   Monday 11 Jan 2027';
+ el('question').textContent=index===0?example[2]:'“'+example[2]+'”';
+ el('outcome').textContent=example[3]+'.';
+ el('note').textContent=example[4];
+ el('diagram').replaceChildren();
+ steps.forEach((item,i)=>{
+  const b=document.createElement('button'),row=Math.floor(i/3),reverse=row%2===1;
+  b.style.setProperty('--row',row+1);
+  b.style.setProperty('--col',reverse?3-i%3:1+i%3);
+  b.style.setProperty('--tone',colors[item.type]);
+  b.className='node '+(i===steps.length-1?'':i%3===2?'down':reverse?'left':'right');
+  b.innerHTML='<small>'+String(i+1).padStart(2,'0')+' / '+item.type+'</small><b>'+item.title+'</b><span>'+item.hint+'</span>';
+  b.onpointerenter=e=>{if(!pinned&&e.pointerType==='mouse')inspect(i)};
+  b.onfocus=()=>{if(!pinned)inspect(i)};
+  b.onclick=()=>{
+   inspect(i,!(pinned&&current===i));
+   if(innerWidth<=1100)el('inspector').scrollIntoView({block:'start'});
+  };
+  el('diagram').append(b);
+ });
+ inspect(0);
+}
+scenarios.forEach((s,i)=>{
+ const b=document.createElement('button');b.textContent=s[1];b.onclick=()=>choose(i);el('routes').append(b);
+});
+el('prev').onclick=()=>inspect(current-1,true);
+el('next').onclick=()=>inspect(current+1,true);
+el('unpin').onclick=()=>inspect(current);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')inspect(current)});
+choose(0);
+
+// Group limits by the component that enforces them.
+const rules=[
+ ['01   Messages, identity and memory',[
+ ['1–2,000 characters','POST /chat accepts a trimmed, nonblank message and an optional conversation_id (UUID or null). Extra fields are rejected. The UI caps input at 2,000 characters.'],
+ ['Guest or worker','No Authorization header means applicant. A single Bearer token must match a test account with a worker ID. Invalid or duplicate credentials return 401. Guests receive a random HttpOnly, SameSite=Strict cookie scoped to /chat. Streamlit keeps cookies in its per-session HTTP client.'],
+ ['8 messages','The next model call can use the last four completed exchanges plus the new question. Confirm and Cancel also count as exchanges. The saved message list excludes tool payloads and credentials. The UI can display a longer transcript.'],
+ ['30 minutes idle','CHAT_IDLE_MINUTES defaults to 30 and must be a positive integer. Successful turns save a new checkpoint and renew the Redis owner record. A new chat or account change resets the UI client, thread, draft, messages and pending button locally. Older server records expire separately.'],
+ ['1 turn at a time','A nonblocking Redis lock per thread expires after 600 seconds. A busy thread returns 409. A missing, expired or differently owned conversation returns 404. The owner key depends on the model profile and the worker ID or guest cookie.']
+ ]],
+ ['02   Agent, model access and evidence',[
+ ['3 tool calls per run','LangChain counts calls across all tools, including repeated reads. Exceeding the budget ends the run. A separate LangGraph recursion limit of 12 bounds processing steps. Neither number counts chat turns. Date, identity, preview and confirmation operations outside the agent do not consume tool calls.'],
+ ['Live chat','The normal chat client requires MODEL_PROFILE=open (default). DeepSeek deepseek/deepseek-v4.1-flash-1214 handles chat and alibaba/qwen3-embedding-8b encodes text. Unknown profiles fail validation. The proprietary profile passes name validation but the live client guard rejects it.'],
+ ['Opt-in comparison','The evaluation runners can construct clients for openai/gpt-5.2 with voyage/voyage-4-large. The dashboard has no model switch. The gateway clients do not explicitly set a seed, temperature or reasoning effort.'],
+ ['External processing','Vercel AI Gateway receives chat inputs including the system context, message history and tool content sent back to the model. The embedding service receives queries and document text during indexing, including internal passages. The application does not add bearer tokens, worker IDs or the roster to the model context. Free text can still contain personal information.'],
+ ['Instruction vs check','The prompt asks for English or Dutch based on the latest message, ISO dates and weeks, fresh lookups and separate periods for comparisons. The backend validates JSON, language (en or nl, default en), nonblank factual answers and nonempty cited IDs from successful tools this turn. It does not check every claim, language match or deadline calculation.'],
+ ['Special replies','HELLO without evidence, CLARIFY and PRIVATE produce fixed replies. PROPOSE starts a separate preview for eligible workers. Invalid JSON, unsupported citations or recursion exhaustion can return a fallback with no sources. A service failure can instead return 503.']
+ ]],
+ ['03   Documents, dates and personal records',[
+ ['4 public + 6 internal','Public files stay intact except vacancies, which split at each job heading. Each internal policy is one passage. The loader checks locations, dates and inventory. Date windows group versions by title, including the effective day and excluding the next version’s start.'],
+ ['As-of date','An omitted or null as_of_date uses the planning clock. A historical comparison can search the same title twice, once for 2025 and once for 2027. The filter uses date and visibility. Contract applicability is interpreted from context and text.'],
+ ['Up to 3 initial matches','Chroma applies visibility and date filters before cosine ranking. The backend checks returned IDs against eligible passages. A vacancy hit adds any other eligible vacancies, so more than three passages can reach the agent. There is no minimum similarity score.'],
+ ['Local index','The persistent .chroma collection name uses a hash of the embedding model and passage data. Search reads the documents and checks the index on demand. A changed model or passage set selects a different collection. A process lock protects index creation.'],
+ ['Worker tools','get_my_shifts and get_my_availability accept inclusive start and end dates. Extra fields, including a worker ID, are rejected. End must be on or after start. No explicit maximum date span is configured.'],
+ ['Ownership','The mock API trusts callers. The backend requests only the authenticated worker’s records, checks ownership again and strips IDs before returning validated fields. No availability entry means undeclared. It does not mean available.']
+ ]],
+ ['04   Availability changes and failures',[
+ ['One day per proposal','The prompt asks for one unambiguous day. The backend checks the worker, contract and nonpast date. The preview independently reads confirmed shifts. A question about a shift alone should not trigger an update.'],
+ ['Up to 5 minutes','One pending action per thread expires after the shorter of 300 seconds and the chat idle timeout. A new chat message in that thread removes the old proposal. The UI says five minutes even if a shorter idle timeout is configured.'],
+ ['Explicit decision','POST /availability/decision requires conversation_id and action_id as UUIDs plus a strict boolean confirm. No other fields are accepted. Typing “yes” goes through /chat and cannot approve a proposal. A guest receives 403. Expired, replaced or replayed actions on a valid thread return 409.'],
+ ['At most 1 PUT','The backend consumes the proposal before writing. Cancel sends no planning request. Confirm rechecks the date and sets available=false. If the response is lost or unclear, it reads the record once. A matching state verifies the outcome, not which request caused it. An unverifiable result returns 503.'],
+ ['Business boundary','Planning is the scheduling team. Marking a day unavailable never cancels a shift, arranges cover or alerts the team. The mock API keeps changes only in memory. Restarting it restores the fixture data.']
+ ]],
+ ['05   Startup, timeouts and service errors',[
+ ['Startup','FastAPI validates settings and writes, reads and removes a temporary LangGraph checkpoint in Redis. A failed check prevents startup. Model clients and the search index are initialized later.'],
+ ['GET /health','Checks Redis and GET /today without calling a model. Returns ready, unavailable, today and profile. HTTP 200 means both local checks succeeded. HTTP 503 lists failed dependencies. This does not test gateway credits or the document index.'],
+ ['HTTP settings','Streamlit uses a 150-second HTTP timeout with 5 seconds for connect. Gateway clients use 45 seconds and zero automatic retries. Planning reads and writes use 3 seconds, the health probe uses 2 seconds. Redis connect and socket timeouts are 3 seconds each. These settings do not impose one total time limit on a turn.'],
+ ['Errors','FastAPI rejects invalid request bodies with 422. Chat failures can produce a 503 contact message. A failed lookup does not establish an empty schedule. The UI clears the decision controls before submitting to avoid replay after a timeout.']
+ ]]
+];
+function table(target,rows){
+ for(const [key,value] of rows){
+  const r=target.insertRow(),h=document.createElement('th');
+  h.scope='row';h.textContent=key;r.append(h);r.insertCell().textContent=value;
+ }
+}
+rules.forEach(([title,rows],i)=>{
+ const group=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('table');
+ head.textContent=title;group.open=i===0;table(body,rows);group.append(head,body);el('rules').append(group);
+});
+table(el('files'),[
+ ['src/frontend/app.py','Account selection, HTTP requests, transcript and decision buttons.'],
+ ['src/backend/main.py','FastAPI request models, chat and decision endpoints, pending actions and health checks.'],
+ ['src/backend/auth.py','Test token validation against test-accounts.json.'],
+ ['src/backend/conversations.py','Owner keys, locks and bounded Redis checkpoints.'],
+ ['src/backend/agent.py','Prompts, tool permissions, model calls, reply validation and shift preview.'],
+ ['src/backend/config.py','Model profiles and Vercel connection settings.'],
+ ['src/backend/retrieval.py','Markdown loading, effective dates, embedding and Chroma search.'],
+ ['src/backend/planning.py','Viewer resolution, record filtering and availability verification.'],
+ ['mock-api/api.py','Local service on 127.0.0.1:8099. Reads mock-api/data.json at startup.'],
+ ['tests/evaluation/','Opt-in model comparisons. The live application does not invoke these runners.']
+]);
+</script>
+</body>
+</html>
