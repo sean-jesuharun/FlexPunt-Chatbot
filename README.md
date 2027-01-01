@@ -1,6 +1,9 @@
 # FlexPunt chatbot
 
-## Phase 5 · Chat in English or Dutch
+## Chat in English or Dutch
+
+See the [open-weight evaluation](docs/evaluation.md) for the ten original replies,
+expected answers, security checks and instructions for repeating the run.
 
 Install Docker Desktop with Linux containers and Compose v2 or later. From the
 repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`

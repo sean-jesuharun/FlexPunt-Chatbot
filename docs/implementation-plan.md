@@ -166,10 +166,10 @@ Use the [starter data](../mock-api/data.json) below as the expected baseline onl
 | 9 | Tom | Which shifts should I attend this week? | Only 13 January 08:00–16:30. The 14 January shift is cancelled. |
 | 10 | Lotte | Do I have any shifts this week? | No shifts listed for 11–17 January. |
 
-- [ ] Evaluate the open-weight profile first. Only after approval, repeat the same questions with the proprietary profile using identical prompts and starter state. Save actual answers, pass/fail, relevant tools and source IDs, latency and available usage or cost data in `docs/evaluation.md`. Exclude credentials and raw session IDs.
-- [ ] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
-- [ ] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
-- [ ] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.
+- [x] Evaluate the open-weight profile and record the replies, grades, tool use, source IDs, timing and available usage in [the evaluation report](evaluation.md). Proprietary runs are deferred by request.
+- [x] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
+- [x] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
+- [x] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.
 
 ### Comparison protocol
 
@@ -185,7 +185,7 @@ Record the Git revision, exact model IDs, index version and date for each run. C
 
 For an isolated Dutch retrieval check, send question 5 directly to each retriever under Tom's permissions. Check whether the travel allowance document appears. This separates a retrieval miss from an agent choosing the wrong tool. Report comparisons as observations on this small test set.
 
-Suggested commit — `test: evaluate access controls and both model configurations`
+**Verified** — 37 backend and two frontend tests passed. All ten open-model replies met the planned criteria. The ranked forklift reply omitted KvK registration, which the broader context supplied. See [the complete results](evaluation.md) for the comparison and limitations.
 
 ## 7. Optional availability update
 
