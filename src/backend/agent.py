@@ -13,7 +13,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, ValidationError
 
-from backend.config import PROFILES, gateway_options
+from backend.config import gateway_connection, model_pair
 from backend.conversations import History
 from backend.planning import DateRange, Viewer, own_records
 from backend.retrieval import DocumentSearch
@@ -96,13 +96,18 @@ def preview(viewer: Viewer, day: date, dutch: bool) -> Proposal:
     )
 
 
-# Reuse the open model clients across requests to avoid rebuilding them
-# for every message. Each request still gets its own permissions and tools.
-@lru_cache(maxsize=1)
+# Resolve the pair before looking in the cache so a profile change can
+# never reuse the previous chat client or its document encoder.
 def resources():
+    """Get the chat client and document search for the configured pair."""
+    return _cached_clients(model_pair())
+
+
+# Share clients across turns but keep permissions and tools request-local.
+@lru_cache(maxsize=1)
+def _cached_clients(pair: tuple[str, str]):
     """Cache only stateless clients. Never cache a worker-bound tool or agent."""
-    options = gateway_options()
-    return model_clients(PROFILES["open"], options)
+    return model_clients(pair, gateway_connection())
 
 
 # Pair the chat model that chooses tools with the embedding model that

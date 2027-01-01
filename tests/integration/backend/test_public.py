@@ -117,7 +117,7 @@ def test_public_graph(client, monkeypatch):
         p for p in read_public() if p.id == "job-forklift-driver"
     ]
     monkeypatch.setattr(agent, "DocumentSearch", Mock(return_value=search))
-    agent.resources.cache_clear()
+    agent._cached_clients.cache_clear()
     try:
         threads = set()
         for _ in range(2):
@@ -141,7 +141,7 @@ def test_public_graph(client, monkeypatch):
         ]:
             assert forbidden not in str(seen)
     finally:
-        agent.resources.cache_clear()
+        agent._cached_clients.cache_clear()
 
 
 def test_fabricated_citation(monkeypatch):

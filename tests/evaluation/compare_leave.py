@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from backend import agent
 from backend.auth import ACCOUNTS
-from backend.config import PROFILES, gateway_connection
+from backend.config import PROFILES, gateway_connection, profile
 from backend.planning import resolve_viewer
 from tests.evaluation.evaluate import Trace, emit
 
@@ -42,5 +42,7 @@ def run(profile: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=PROFILES, required=True)
-    run(parser.parse_args().profile)
+    parser.add_argument(
+        "--profile", choices=PROFILES, help="Override MODEL_PROFILE for this run"
+    )
+    run(parser.parse_args().profile or profile())

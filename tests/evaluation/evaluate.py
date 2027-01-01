@@ -1,4 +1,4 @@
-"""Opt-in open-model evaluation. Print one JSON line per turn for manual grading."""
+"""Evaluate the configured pair. Print one JSON line per turn for manual grading."""
 
 import json
 from datetime import UTC, datetime
@@ -10,7 +10,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 
 from backend import agent
 from backend.auth import ACCOUNTS
-from backend.config import PROFILES, profile
+from backend.config import model_pair
 from backend.main import app
 from backend.planning import DateRange, own_records, resolve_viewer
 from backend.retrieval import eligible, read_documents
@@ -67,8 +67,7 @@ def emit(**values):
 
 def run():
     """Exercise the FastAPI route, Redis, planning service and live gateway together."""
-    if profile() != "open":
-        raise SystemExit("Only the open profile is allowed.")
+    pair = model_pair()
     accounts = {
         row["token"].removeprefix("test-").title(): row
         for row in json.loads(ACCOUNTS.read_text())
@@ -85,7 +84,7 @@ def run():
     collection = search._index(passages)
     emit(
         utc=datetime.now(UTC).isoformat(),
-        models=PROFILES["open"],
+        models=pair,
         index=collection.name,
         index_seconds=round(perf_counter() - started, 3),
         today=str(daan.today),

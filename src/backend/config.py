@@ -23,13 +23,11 @@ def profile() -> str:
     return name
 
 
-# Check the profile before connecting the live chatbot. This keeps
-# the proprietary pair reserved for deliberate comparison runs.
-def gateway_options() -> dict:
-    """Allow only the approved open models and avoid automatic paid retries."""
-    if profile() != "open":
-        raise ValueError("Live calls are restricted to MODEL_PROFILE=open.")
-    return gateway_connection()
+# Select both clients together so the gateway check, chat and evaluation
+# cannot accidentally use different embedding models for the same profile.
+def model_pair() -> tuple[str, str]:
+    """Return the configured chat and embedding IDs in that order."""
+    return PROFILES[profile()]
 
 
 # Load the gateway key and connection limits shared by both model

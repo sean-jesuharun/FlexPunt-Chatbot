@@ -19,7 +19,7 @@ cd FlexPunt-Chatbot
 
 - **Python 3.12** with pip and venv. On Windows install [64-bit Python 3.12](https://www.python.org/downloads/release/python-31210/). On Ubuntu 24.04 run `sudo apt update && sudo apt install python3.12-venv`. On macOS run `brew install python@3.12`.
 - **Memurai for Redis 8.2** on Windows or **Redis 8** on Linux/macOS, with Search and JSON enabled.
-- **One [Vercel AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys)** with available credits and access to DeepSeek and Qwen. No separate provider keys are needed.
+- **One [Vercel AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys)** with credits and access to both models in your selected profile. No separate provider keys are needed.
 
 The web app, backend, planning API, Redis and Chroma run locally. Live chat needs internet access. The gateway receives document text for embeddings and relevant chat context for answers, including selected worker records. Use only the fictional data provided.
 
@@ -39,6 +39,17 @@ REDIS_URL=redis://127.0.0.1:6379
 PLANNING_URL=http://127.0.0.1:8099
 CHAT_IDLE_MINUTES=30
 ```
+
+### Choose a model pair
+
+| `MODEL_PROFILE` | Chat and tool selection | Document and query embeddings |
+| --- | --- | --- |
+| `open` (default) | DeepSeek V4.1 Flash | Qwen3 Embedding 8B |
+| `proprietary` | GPT-5.2 | Voyage 4 Large |
+
+To switch, set `MODEL_PROFILE=proprietary` or `MODEL_PROFILE=open` in `.env`, restart FastAPI and select **New chat**. Check `profile` in the health response. An existing terminal environment variable overrides `.env`.
+
+Each profile has separate conversation ownership and a separate Chroma index. The first document search with a new encoder uses credits to embed the documents. The gateway check and evaluation scripts use the same profile. The leave and deadline comparisons also accept an explicit `--profile` for one run.
 
 ## Windows PowerShell
 
@@ -141,7 +152,7 @@ Switching accounts starts a new conversation. The [demo accounts](test-accounts.
 
 - **`Checkpoint setup failed`** — Keep Memurai or Redis running and verify that `MODULE LIST` includes `search` and `ReJSON`. Set `REDIS_URL=redis://127.0.0.1:6379` in `.env`. A value already set in the terminal takes precedence, so open a fresh terminal if needed and restart FastAPI.
 - If health reports **planning unavailable**, check [the planning date](http://127.0.0.1:8099/today) and confirm the mock API is running in terminal 1.
-- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional gateway check uses credits. Replace `-m pytest -q` below with `-m scripts.gateway_check` to test the open model pair.
+- If **chat fails** despite healthy services, check the key, credits and access to both selected models. Restart terminal 2 after editing `.env`. The optional gateway check uses credits. Replace `-m pytest -q` below with `-m scripts.gateway_check` to test the selected pair.
 - Run **offline tests** with `.\.venv\Scripts\python.exe -m pytest -q` on Windows or `.venv/bin/python -m pytest -q` on Linux/macOS. No gateway key or running services are needed.
 - To **reset availability**, restart the planning API in terminal 1 and select **New chat**.
 - To **stop the demo**, press Ctrl+C in each terminal, including Memurai on Windows. If you started Redis on Linux/macOS for this demo, stop it with `sudo service redis-server stop` or `brew services stop redis`.
