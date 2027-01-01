@@ -2,6 +2,8 @@
 
 Ask about jobs as an applicant or select a fictional worker account to check shifts, read policies and update availability. The demo supports English and Dutch. Its clock is fixed at **Monday 11 January 2027**.
 
+**[Evaluation and engineering decisions](deliverables/flexpunt-evaluation.html)** — Open the HTML file in a browser after cloning, or download it from GitHub. Select any question to compare both replies. The report works offline.
+
 ## Local quick start
 
 The setup target is 10 minutes with Python, Redis and a gateway key ready. On Windows, run the commands in [Ubuntu 24.04 on WSL](https://learn.microsoft.com/windows/wsl/install).
@@ -100,7 +102,7 @@ Switching accounts starts a new conversation. The [demo accounts](test-accounts.
 | [scripts](scripts) | Gateway connectivity check |
 | [documents](documents) and [mock-api](mock-api) | Supplied policies, vacancies and planning fixtures |
 | [docs](docs) | Design, implementation notes and evaluation results |
-| [deliverables](deliverables) | Reserved for submission materials |
+| [deliverables](deliverables) | Standalone HTML report with the ten questions, extended tests, bonus checks and next steps |
 
 ## Project notes
 
