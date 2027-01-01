@@ -1,6 +1,6 @@
 # FlexPunt chatbot
 
-## Phase 2 · Public chat API
+## Phase 3 · Applicant and worker chat API
 
 Install Docker Desktop with Linux containers and Compose v2 or later. From the
 repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`
@@ -19,7 +19,7 @@ and the planning date without calling a model. If startup fails, inspect
 `docker compose logs backend planning redis`.
 
 Only the backend port is published, on localhost. The planning container shares
-the backend's loopback interface. Redis and the future Chroma index have local
+the backend's loopback interface. Redis and the Chroma index have local
 volumes. Run `docker compose down` to stop the services and retain the volumes.
 
 ### Ask a public question
@@ -34,15 +34,43 @@ Open [FastAPI's interactive docs](http://127.0.0.1:8000/docs), expand
 Expect an answer mentioning a valid forklift certificate and at least one year
 of experience, a list of supporting passage IDs and a new conversation ID.
 Each turn is independent. An optional conversation UUID grants no access to
-earlier turns. Omit the authorization header for an applicant. Valid test
-Bearer tokens still receive public answers only. Invalid credentials return
+earlier turns. Omit the authorization header for an applicant. Invalid credentials return
 401 and unexpected request fields return 422.
 
+### Ask as a worker
+
+Use a fictional account from [test-accounts.json](test-accounts.json). For example,
+in PowerShell, run the following from the host with the services running.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat `
+    -Headers @{Authorization = 'Bearer test-samira'} `
+    -ContentType 'application/json' `
+    -Body '{"message":"Can I cancel my Friday shift?"}'
+```
+
+Samira's confirmed shift on 15 January runs from 15:00 to 23:00. The answer
+should explain how to contact planning and the 48-hour rule. All tools are
+read-only. For a policy comparison, ask about leave in 2025 versus 2027.
+Use `test-tom` to check freelance rules or `test-lotte` for an empty schedule.
+
+The backend checks the token each turn, looks up the assignment date and selects
+the matching contract for workers. It filters returned planning data by owner
+and date. Only the worker's contract and relevant sanitized records enter the
+agent context. Test tokens simulate authentication for the supplied fixture.
+
 Live questions use DeepSeek through Vercel AI Gateway. The first search embeds
-six public passages with Qwen. Chroma reuses them across restarts until the
+six public passages and six internal policies with Qwen. Chroma filters by role
+and effective date before ranking. On 11 January 2027, six passages are eligible
+for applicants and eleven for workers. Chroma reuses them across restarts until the
 content, chunk structure or embedding model changes. Each search embeds its own
 query. The API checks cited IDs against the current retrieval results. The
 model still has to judge whether the passages support each statement.
+
+**Data handling** — Use the fictional assessment data only. Indexing sends document
+text to the embedding provider. Live chat sends the question, selected passages
+and any relevant worker records to the chat provider through Vercel. The automated
+tests substitute local models and planning responses.
 
 ### Optional live gateway check
 
@@ -63,9 +91,11 @@ and the [implementation plan](docs/implementation-plan.md).
 | [backend/main.py](backend/main.py) | FastAPI lifecycle, temporary Redis checkpoint and local readiness checks |
 | [backend/config.py](backend/config.py) | Model pair definitions and profile validation |
 | [backend/auth.py](backend/auth.py) | Test credentials checked before model access |
-| [backend/retrieval.py](backend/retrieval.py) | Public Markdown splitting, persistent indexing and cosine search |
+| [backend/planning.py](backend/planning.py) | Resolve contracts and validate the ownership, dates and fields of planning records |
+| [backend/retrieval.py](backend/retrieval.py) | Markdown splitting, policy versions and role-filtered cosine search |
 | [backend/agent.py](backend/agent.py) | Bounded LangChain agent, citation checks and human handoff |
 | [tests/test_public.py](tests/test_public.py) | Offline public retrieval, access and agent tests |
+| [tests/test_workers.py](tests/test_workers.py) | Policy boundaries, worker tools, failure handling and model input isolation |
 | [backend/gateway_check.py](backend/gateway_check.py) | Explicit live verification of tool calling and embeddings |
 | [tests/test_baseline.py](tests/test_baseline.py) | Offline tests for service failures, cleanup and model selection |
 | [compose.yaml](compose.yaml) | Service boundaries, private networking and persistent storage |

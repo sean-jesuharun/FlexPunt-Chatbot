@@ -17,8 +17,9 @@ from redis import Redis
 from redis.exceptions import RedisError
 
 from backend.agent import Answer, answer_question
-from backend.auth import validate_credentials
+from backend.auth import resolve_worker
 from backend.config import profile
+from backend.planning import resolve_viewer
 
 
 def verify_checkpoint(client: Redis) -> None:
@@ -81,13 +82,21 @@ class ChatResponse(Answer):
     conversation_id: UUID
 
 
-@app.post("/chat", dependencies=[Depends(validate_credentials)])
-def chat(request: ChatRequest) -> ChatResponse:
+@app.post("/chat")
+def chat(
+    request: ChatRequest, worker_id: str | None = Depends(resolve_worker)
+) -> ChatResponse:
     """Give each stateless turn a fresh ID until thread ownership is implemented."""
     try:
-        reply = answer_question(request.message)
+        reply = answer_question(request.message, resolve_viewer(worker_id))
     except Exception as exc:  # noqa: BLE001 - keep gateway errors and credentials private
         logging.getLogger(__name__).warning("Chat failed (%s)", type(exc).__name__)
+        # A failed lookup is never evidence that someone has no work scheduled.
+        if worker_id:
+            raise HTTPException(
+                503,
+                "I couldn't verify your information. Please contact planning@flexpunt.example.",
+            ) from None
         raise HTTPException(
             503,
             "Chat unavailable. Please contact info@flexpunt.example.",

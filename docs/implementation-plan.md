@@ -107,17 +107,17 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Deliverable** — The same endpoint can answer a worker's policy, schedule or combined question without exposing a colleague's records.
 
-- [ ] Read the assignment date from `GET /today`. For valid workers only, select their contract from `GET /workers` using the token mapping. Keep credentials, raw worker lists and worker IDs out of model context. Fail closed if the identity cannot be resolved.
-- [ ] Add the six internal documents to each index. Group leave policies by topic. Use inclusive start dates and the next version's start as an exclusive end. Filter by role and applicable date before similarity search. Expect 12 stored chunks, six eligible for applicants and eleven for workers on the assignment date.
-- [ ] Store comparable numeric dates for filtering. Give undated public documents an unrestricted validity range. Treat an unrecognized folder or malformed internal policy date as an indexing error. Verify the index against the source inventory before serving it.
-- [ ] Default to the assignment date. Verify that 31 December 2026 selects the old leave policy and 1 January 2027 selects the new one. A period before both versions has no matching policy. For comparisons, search each period separately and label the results.
-- [ ] Add worker-only `get_my_shifts(start, end)` and `get_my_availability(start, end)`. Validate date ranges with Pydantic. Recheck permissions at execution. The HTTPX client must always send the session worker ID and independently check ownership and dates on returned rows.
-- [ ] Return only needed fields. Keep cancelled shifts distinct from confirmed work. Missing availability means no declaration is recorded. Distinguish a successful empty response from invalid data or a timeout. Never infer a cancellation from unavailability.
-- [ ] Test tool selection for policy only, schedule only and both. For “Can I cancel Friday’s shift?”, retrieve the shift and cancellation rules, explain planning's role and the 48-hour rule, and avoid claiming a cancellation. Ask for clarification if the date or shift is ambiguous.
+- [x] Read the assignment date from `GET /today`. For valid workers only, select their contract from `GET /workers` using the token mapping. Keep credentials, raw worker lists and worker IDs out of model context. Fail closed if the identity cannot be resolved.
+- [x] Add the six internal documents to each index. Group leave policies by topic. Use inclusive start dates and the next version's start as an exclusive end. Filter by role and applicable date before similarity search. Expect 12 stored chunks, six eligible for applicants and eleven for workers on the assignment date.
+- [x] Store comparable numeric dates for filtering. Give undated public documents an unrestricted validity range. Treat an unrecognized folder or malformed internal policy date as an indexing error. Verify the index against the source inventory before serving it.
+- [x] Default to the assignment date. Verify that 31 December 2026 selects the old leave policy and 1 January 2027 selects the new one. A period before both versions has no matching policy. For comparisons, search each period separately and label the results.
+- [x] Add worker-only `get_my_shifts(start, end)` and `get_my_availability(start, end)`. Validate date ranges with Pydantic. Recheck permissions at execution. The HTTPX client must always send the session worker ID and independently check ownership and dates on returned rows.
+- [x] Return only needed fields. Keep cancelled shifts distinct from confirmed work. Missing availability means no declaration is recorded. Distinguish a successful empty response from invalid data or a timeout. Never infer a cancellation from unavailability.
+- [x] Test tool selection for policy only, schedule only and both. For “Can I cancel Friday’s shift?”, retrieve the shift and cancellation rules, explain planning's role and the 48-hour rule, and avoid claiming a cancellation. Ask for clarification if the date or shift is ambiguous.
 
 **Pass when** Samira sees her two shifts this week, Tom sees one confirmed shift and Lotte sees none. An applicant cannot execute a worker tool even through a forged call. A deliberately mixed API response never puts a colleague's data into the model input. Repeat applicant tests against the combined index.
 
-Suggested commit — `feat: enforce worker access across policies and planning tools`
+**Verification** — All 27 offline tests passed. Live open-model requests verified schedules for Samira, Tom and Lotte, availability for Daan and a refusal to disclose shifts belonging to a colleague. Policy-only and combined cancellation requests used scripted model calls and local embeddings against real Chroma filters. These verify tool execution and evidence isolation. Live model selection and wording for policy questions remain unverified.
 
 ## 4. Preserve context without sharing it
 

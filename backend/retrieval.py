@@ -1,7 +1,8 @@
-"""Index public Markdown once per revision and search it with Qwen embeddings."""
+"""Search only passages authorized for this viewer and policy date."""
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import date, datetime
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
@@ -10,7 +11,9 @@ import chromadb
 from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
-PUBLIC = Path(__file__).resolve().parents[1] / "documents" / "public"
+from backend.planning import Viewer
+
+DOCUMENTS = Path(__file__).resolve().parents[1] / "documents"
 
 
 @dataclass(frozen=True)
@@ -21,9 +24,12 @@ class Passage:
     source: str
     topic: str
     text: str
+    visibility: str = "public"
+    valid_from: int = date.min.toordinal()
+    valid_until: int = date.max.toordinal() + 1
 
 
-def read_public(folder: Path = PUBLIC) -> list[Passage]:
+def read_public(folder: Path = DOCUMENTS / "public") -> list[Passage]:
     """Keep policy tables intact and split only the individual job descriptions."""
     splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[("##", "job")])
     passages = []
@@ -50,7 +56,56 @@ def read_public(folder: Path = PUBLIC) -> list[Passage]:
     return passages
 
 
-class PublicSearch:
+def read_documents(root: Path = DOCUMENTS) -> list[Passage]:
+    """Derive exclusive policy end dates from the next version of each title."""
+    files = sorted(root.rglob("*.md"))
+    if any(p.parent not in (root / "public", root / "internal") for p in files):
+        raise ValueError("Unrecognized document location")
+    passages = read_public(root / "public")
+    policies = []
+    for path in sorted((root / "internal").glob("*.md")):
+        text = path.read_text(encoding="utf-8").strip()
+        title, _, stamp, *_ = text.splitlines()
+        effective = datetime.strptime(stamp, "Effective date: %d %B %Y").date()
+        topic = title.removeprefix("# ").lower().replace(" ", "-")
+        policies.append(
+            Passage(
+                path.stem, path.name, topic, text, "internal", effective.toordinal()
+            )
+        )
+    if not policies:
+        raise ValueError("No internal policies mounted")
+
+    # Walk newest first so superseded rules cannot overlap their replacements.
+    next_start = {}
+    for policy in sorted(policies, key=lambda p: p.valid_from, reverse=True):
+        end = next_start.get(policy.topic, policy.valid_until)
+        if end == policy.valid_from:
+            raise ValueError("Conflicting policy effective dates")
+        passages.append(replace(policy, valid_until=end))
+        next_start[policy.topic] = policy.valid_from
+    if len({p.id for p in passages}) != len(passages) or {
+        p.source for p in passages
+    } != {p.name for p in files}:
+        raise ValueError("Incomplete or duplicate document inventory")
+    return passages
+
+
+def eligible(viewer: Viewer, as_of: date) -> dict:
+    """Apply the same visibility and date rules to ranking and vacancy expansion."""
+    roles = (
+        ["public", "internal"] if viewer.worker_id and viewer.contract else ["public"]
+    )
+    return {
+        "$and": [
+            {"visibility": {"$in": roles}},
+            {"valid_from": {"$lte": as_of.toordinal()}},
+            {"valid_until": {"$gt": as_of.toordinal()}},
+        ]
+    }
+
+
+class DocumentSearch:
     """Share a read-only index between turns, never a user's chat history."""
 
     def __init__(self, encoder: Embeddings, model: str, directory: str = ".chroma"):
@@ -63,7 +118,7 @@ class PublicSearch:
     def _index(self, passages: list[Passage]) -> chromadb.Collection:
         """Isolate incompatible vectors by hashing the model and chunk contents."""
         revision = json.dumps([self.model, [asdict(p) for p in passages]])
-        name = "public-" + sha256(revision.encode()).hexdigest()[:32]
+        name = "documents-" + sha256(revision.encode()).hexdigest()[:32]
         # Concurrent first requests must not pay for two builds of the same index.
         with self.lock:
             collection = self.client.get_or_create_collection(
@@ -78,31 +133,48 @@ class PublicSearch:
                     embeddings=vectors,
                     documents=[p.text for p in passages],
                     metadatas=[
-                        {"visibility": "public", "source": p.source, "topic": p.topic}
+                        {
+                            "visibility": p.visibility,
+                            "source": p.source,
+                            "topic": p.topic,
+                            "valid_from": p.valid_from,
+                            "valid_until": p.valid_until,
+                        }
                         for p in passages
                     ],
                 )
+            if set(collection.get(include=[])["ids"]) != {p.id for p in passages}:
+                raise ValueError("Index does not match source inventory")
         return collection
 
-    def search(self, query: str) -> list[Passage]:
-        """Rank only public IDs and return text from the current source revision."""
-        passages = read_public()
+    def search(
+        self, query: str, viewer: Viewer, as_of: date | None = None
+    ) -> list[Passage]:
+        """Filter before ranking, then verify the returned IDs against source metadata."""
+        passages = read_documents()
         collection = self._index(passages)
+        day = as_of or viewer.today
+        where = eligible(viewer, day)
         matches = collection.query(
             query_embeddings=[self.encoder.embed_query(query)],
-            where={"visibility": "public"},
+            where=where,
             n_results=min(3, len(passages)),
             include=[],
         )
-        by_id = {p.id: p for p in passages}
+        by_id = {
+            p.id: p
+            for p in passages
+            if p.valid_from <= day.toordinal() < p.valid_until
+            and (p.visibility == "public" or (viewer.worker_id and viewer.contract))
+        }
         ranked = [by_id[key] for key in matches["ids"][0]]
         # A request for all jobs can rank one vacancy below the top three.
         if any(p.topic == "vacancies" for p in ranked):
             jobs = collection.get(
-                where={"$and": [{"visibility": "public"}, {"topic": "vacancies"}]},
+                where={"$and": [where, {"topic": "vacancies"}]},
                 include=[],
             )
             ranked.extend(
-                p for p in passages if p.id in jobs["ids"] and p not in ranked
+                p for p in by_id.values() if p.id in jobs["ids"] and p not in ranked
             )
         return ranked

@@ -1,5 +1,6 @@
 """Exercise the actual public graph and Chroma database without gateway traffic."""
 
+from datetime import date
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -10,12 +11,16 @@ from langchain_core.messages import AIMessage
 
 from backend import agent
 from backend.main import app
-from backend.retrieval import PublicSearch, read_public
+from backend.planning import Viewer
+from backend.retrieval import DocumentSearch, read_documents, read_public
+
+GUEST = Viewer(today=date(2027, 1, 11))
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
     """Test chat without running the separate Redis startup probe."""
+    monkeypatch.setattr("backend.main.resolve_viewer", lambda worker_id: GUEST)
     return TestClient(app)
 
 
@@ -62,10 +67,11 @@ def test_chunks_and_cache(tmp_path):
         [0.9, 0.1] if "Forklift driver" in text else [0.1, 0.9] for text in texts
     ]
     encoder.embed_query.return_value = [1.0, 0.0]
-    index = PublicSearch(encoder, "test", str(tmp_path))
-    results = index.search("jobs")
+    index = DocumentSearch(encoder, "test", str(tmp_path))
+    results = index.search("jobs", GUEST)
     assert results[0].id == "job-forklift-driver"
     assert sum(p.topic == "vacancies" for p in results) == 3
+    passages = read_documents()
     collection = index._index(passages)
     encoder.embed_documents.assert_called_once()
     # Give a forbidden record the highest similarity to catch post-ranking filters.
@@ -74,10 +80,10 @@ def test_chunks_and_cache(tmp_path):
         embeddings=[[1.0, 0.0]],
         metadatas=[{"visibility": "internal"}],
     )
-    assert "job-forklift-driver" not in [p.id for p in index.search("jobs")]
+    assert "job-forklift-driver" not in [p.id for p in index.search("jobs", GUEST)]
     assert index._index(passages[:-1]).name != collection.name
     assert (
-        PublicSearch(encoder, "other", str(tmp_path))._index(passages).name
+        DocumentSearch(encoder, "other", str(tmp_path))._index(passages).name
         != collection.name
     )
 
@@ -111,14 +117,13 @@ def test_public_graph(client, monkeypatch):
     search.search.return_value = [
         p for p in read_public() if p.id == "job-forklift-driver"
     ]
-    monkeypatch.setattr(agent, "PublicSearch", Mock(return_value=search))
-    agent.public_agent.cache_clear()
+    monkeypatch.setattr(agent, "DocumentSearch", Mock(return_value=search))
+    agent.resources.cache_clear()
     try:
-        for headers in [{}, {"Authorization": "Bearer test-samira"}]:
+        for _ in range(2):
             old = str(uuid4())
             reply = client.post(
                 "/chat",
-                headers=headers,
                 json={"message": "Forklift?", "conversation_id": old},
             )
             assert reply.status_code == 200
@@ -136,7 +141,7 @@ def test_public_graph(client, monkeypatch):
         ]:
             assert forbidden not in str(seen)
     finally:
-        agent.public_agent.cache_clear()
+        agent.resources.cache_clear()
 
 
 def test_fabricated_citation(monkeypatch):
@@ -147,8 +152,8 @@ def test_fabricated_citation(monkeypatch):
             AIMessage(content='{"answer":"Free lunch","sources":["about-flexpunt"]}')
         ]
     }
-    monkeypatch.setattr(agent, "public_agent", lambda: graph)
-    assert agent.answer_question("Benefits?").answer == agent.FALLBACK
+    monkeypatch.setattr(agent, "build_agent", lambda viewer: graph)
+    assert agent.answer_question("Benefits?", GUEST).answer == agent.FALLBACK
 
 
 def test_gateway_failure(client, monkeypatch):

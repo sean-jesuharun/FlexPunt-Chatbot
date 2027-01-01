@@ -8,18 +8,17 @@ from fastapi import HTTPException, Request
 ACCOUNTS = Path(__file__).resolve().parents[1] / "test-accounts.json"
 
 
-def validate_credentials(request: Request) -> None:
-    """Accept guests and known tokens. Both receive only public tools in Phase 2."""
+def resolve_worker(request: Request) -> str | None:
+    """Only the test-account mapping can supply an authenticated worker ID."""
     headers = request.headers.getlist("authorization")
     if not headers:
-        return
+        return None
 
     # Never silently reinterpret a malformed or duplicate credential as a guest.
     scheme, _, token = headers[0].partition(" ")
     accounts = json.loads(ACCOUNTS.read_text(encoding="utf-8"))
-    if (
-        len(headers) != 1
-        or scheme.lower() != "bearer"
-        or not any(token == account["token"] for account in accounts)
-    ):
-        raise HTTPException(401, "Invalid test credentials")
+    if len(headers) == 1 and scheme.lower() == "bearer":
+        for account in accounts:
+            if token and token == account["token"] and account["worker_id"]:
+                return account["worker_id"]
+    raise HTTPException(401, "Invalid test credentials")
