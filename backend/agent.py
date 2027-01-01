@@ -42,6 +42,11 @@ Use ISO dates. Weeks run Monday through Sunday. Use get_my_shifts for schedules,
 get_my_availability for declarations. Cite the exact ID returned even for empty lists.
 An empty schedule means no listed shifts. Cancelled shifts need no attendance.
 No declaration means unknown availability. Never infer a shift from availability.
+If the worker says they cannot work on one specific day or asks to mark themselves
+unavailable, return answer PROPOSE with an extra field "unavailable_on" (ISO date)
+and empty sources. The app checks shifts and asks for confirmation. Never claim a
+change or interpret chat as confirmation. For ambiguous dates use CLARIFY.
+Do not propose changes for policy, schedule or cancellation questions.
 For cancelling a particular shift, fetch BOTH the shift and the cancellation policy,
 cite both, explain the 48-hour rule and planning's role. You cannot change anything.
 For unclear dates or multiple possible shifts, use answer CLARIFY and empty sources.
@@ -60,6 +65,35 @@ class ModelReply(Answer):
     """Keep language selection internal so the public response format stays stable."""
 
     language: Literal["en", "nl"] = "en"
+    unavailable_on: date | None = None
+
+
+class Proposal(Answer):
+    """A preview only. The server issues a separate, single-use confirmation ID."""
+
+    day: date
+    dutch: bool
+
+
+def preview(viewer: Viewer, day: date, dutch: bool) -> Proposal:
+    """Use verified shifts for the warning even if the model made no tool calls."""
+    rows = own_records(viewer, "shifts", DateRange(start=day, end=day))
+    times = ", ".join(
+        f"{row['start'][:5]}–{row['end'][:5]}"
+        for row in rows
+        if row["status"] == "confirmed"
+    )
+    if dutch:
+        question = f"Wil je je op {day:%d-%m-%Y} als niet beschikbaar opgeven?"
+        warning = "Je dienst wordt niet automatisch geannuleerd. De planning moet deze vrijgeven."
+    else:
+        question = f"Mark yourself unavailable on {day:%A %d %B %Y}?"
+        warning = "This does not cancel a shift. Planning must release it first."
+    if times:
+        question += (" Bevestigd: " if dutch else " Confirmed: ") + times + "."
+    return Proposal(
+        answer=f"{question} {warning}", sources=["shifts"], day=day, dutch=dutch
+    )
 
 
 @lru_cache(maxsize=1)
@@ -152,6 +186,11 @@ def answer_question(
         return fallback
     # Fixed replies keep restricted or unsupported claims out of both languages.
     dutch = reply.language == "nl"
+    if reply.answer == "PROPOSE":
+        day = reply.unavailable_on
+        if viewer.worker_id and viewer.contract and day and day >= viewer.today:
+            return preview(viewer, day, dutch)
+        return fallback
     if dutch:
         contact = (
             "planning@flexpunt.example" if viewer.worker_id else "info@flexpunt.example"

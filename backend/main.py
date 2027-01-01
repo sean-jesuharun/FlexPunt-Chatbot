@@ -1,5 +1,6 @@
 """FastAPI startup checks and local service readiness."""
 
+import json
 import logging
 import os
 from collections.abc import AsyncIterator
@@ -13,15 +14,15 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
 from fastapi.responses import JSONResponse
 from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.redis import RedisSaver
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from redis import Redis
 from redis.exceptions import RedisError
 
-from backend.agent import Answer, answer_question
+from backend.agent import Answer, Proposal, answer_question
 from backend.auth import resolve_worker
 from backend.config import profile
 from backend.conversations import Conversations, owner_key
-from backend.planning import resolve_viewer
+from backend.planning import mark_unavailable, resolve_viewer
 
 
 def verify_checkpoint(client: Redis, minutes: int = 30) -> RedisSaver:
@@ -87,6 +88,65 @@ class ChatResponse(Answer):
     """Return a reusable reference to this owner's conversation."""
 
     conversation_id: UUID
+    action_id: UUID | None = None
+
+
+class Decision(BaseModel):
+    """The client can accept or reject a proposal but cannot edit its payload."""
+
+    model_config = ConfigDict(extra="forbid")
+    conversation_id: UUID
+    action_id: UUID
+    confirm: StrictBool
+
+
+@app.post("/availability/decision")
+def decide(
+    request: Decision, worker_id: str | None = Depends(resolve_worker)
+) -> Answer:
+    """Consume a proposal under the same ownership check and lock as chat."""
+    if not worker_id:
+        raise HTTPException(403, "Worker access required.")
+    store = app.state.conversations
+    owner = owner_key(worker_id, "", app.state.profile)
+    try:
+        with store.turn(request.conversation_id, owner) as (thread, history):
+            key = f"chat:pending:{thread}"
+            raw = store.client.get(key)
+            pending = json.loads(raw) if raw else {}
+            if pending.get("id") != str(request.action_id) or pending["owner"] != owner:
+                raise HTTPException(409, "Proposal expired or replaced.")
+            # Consume before contacting planning, even if the response is lost.
+            if store.client.getdel(key) != raw:
+                raise HTTPException(409, "Proposal expired or replaced.")
+            day = date.fromisoformat(pending["day"])
+            dutch = pending["dutch"]
+            text = "Niets gewijzigd." if dutch else "No changes made."
+            if request.confirm:
+                viewer = resolve_viewer(worker_id)
+                if day < viewer.today:
+                    raise HTTPException(409, "Proposal expired.")
+                if not mark_unavailable(viewer, day):
+                    raise HTTPException(503, "Update unverified. Contact planning.")
+                text = (
+                    f"Niet beschikbaar op {day:%d-%m-%Y}. Je diensten blijven staan totdat de planning ze vrijgeeft."
+                    if dutch
+                    else f"Unavailable on {day:%d %B %Y}. Scheduled shifts remain until planning releases them."
+                )
+            history.extend(
+                [
+                    {
+                        "role": "user",
+                        "content": "Confirm" if request.confirm else "Cancel",
+                    },
+                    {"role": "assistant", "content": text},
+                ]
+            )
+            return Answer(
+                answer=text, sources=["availability-records"] if request.confirm else []
+            )
+    except (httpx.HTTPError, RedisError, ValueError, TypeError, KeyError, RuntimeError):
+        raise HTTPException(503, "Decision unverified. Contact planning.") from None
 
 
 @app.post("/chat")
@@ -110,7 +170,21 @@ def chat(
             thread,
             history,
         ):
+            # A correction or any subsequent turn supersedes the old proposal.
+            store = app.state.conversations
+            key = f"chat:pending:{thread}"
+            store.client.delete(key)
+            action_id = None
             reply = answer_question(request.message, resolve_viewer(worker_id), history)
+            if worker_id and isinstance(reply, Proposal):
+                action_id = uuid4()
+                pending = {
+                    "owner": owner,
+                    "id": str(action_id),
+                    "day": reply.day.isoformat(),
+                    "dutch": reply.dutch,
+                }
+                store.client.set(key, json.dumps(pending), ex=min(300, store.seconds))
             history.extend(
                 [
                     {"role": "user", "content": request.message},
@@ -131,7 +205,9 @@ def chat(
             503,
             "Chat unavailable. Please contact info@flexpunt.example.",
         ) from None
-    return ChatResponse(**reply.model_dump(), conversation_id=thread)
+    return ChatResponse(
+        **reply.model_dump(), conversation_id=thread, action_id=action_id
+    )
 
 
 @app.get("/health")

@@ -191,11 +191,13 @@ For an isolated Dutch retrieval check, send question 5 directly to each retrieve
 
 Start only after all four core requirements work and there is enough time for verification and hand-in. Otherwise keep the chatbot read-only and document this limitation.
 
-- [ ] For Samira's “I can't work on Friday”, check her shift and show 15 January 2027. Explain that planning must release the shift. Store a pending action scoped to the session, worker, date and proposed availability.
-- [ ] Offer explicit Confirm and Cancel controls. Bind confirmation to the exact pending action. Reject stale, changed, repeated or cross-account confirmations. The model cannot approve its own request.
-- [ ] Only after confirmation, consume the pending action once and send `PUT /availability` with the authenticated worker ID and `available=false`. Verify the response. If the outcome is unclear, recheck availability before reporting success.
+- [x] For Samira's “I can't work on Friday”, check her shift and show 15 January 2027. Explain that planning must release the shift. Store a pending action scoped to the session, worker, date and proposed availability.
+- [x] Offer explicit Confirm and Cancel controls. Bind confirmation to the exact pending action. Reject stale, changed, repeated or cross-account confirmations. The model cannot approve its own request.
+- [x] Only after confirmation, consume the pending action once and send `PUT /availability` with the authenticated worker ID and `available=false`. Verify the response. If the outcome is unclear, recheck availability before reporting success.
 
 **Pass when** rejection, date changes and account changes produce no write. One valid confirmation produces one update and Samira's Friday shift remains confirmed. Restart the mock API to reset test changes.
+
+**Verified** — 40 backend and three Streamlit tests passed. Ruff lint and formatting checks passed. With the open profile, Samira's live Streamlit preview showed Friday 15 January 2027, 15:00–23:00. Cancel followed by a new request and Confirm produced one PUT in the planning log. A separate API read showed `available=false` and the shift still confirmed. After restarting planning, the new declaration was gone and the shift was still confirmed.
 
 Suggested commit — `feat: confirm availability updates without cancelling shifts`
 

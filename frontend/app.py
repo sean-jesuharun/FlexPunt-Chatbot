@@ -34,12 +34,14 @@ def reset_chat() -> None:
         trust_env=False,
     )
     state.thread = None
+    state.action = None
     state.messages = []
     state.generation = state.get("generation", 0) + 1
 
 
 def submit(message: str, token: str) -> None:
     """Send one turn, preserving the backend-issued ID only for this conversation."""
+    state.action = None
     payload = {"message": message}
     if state.thread:
         payload["conversation_id"] = state.thread
@@ -65,7 +67,40 @@ def submit(message: str, token: str) -> None:
         st.error("Couldn't reach FlexPunt. Check the backend service and try again.")
         return
     state.thread = result["conversation_id"]
+    state.action = result.get("action_id")
     state.messages.append(("assistant", result["answer"], result["sources"]))
+    st.rerun()
+
+
+def decide(token: str, confirm: bool) -> None:
+    """Send one button decision without accepting an editable date or worker ID."""
+    payload = {
+        "conversation_id": state.thread,
+        "action_id": state.action,
+        "confirm": confirm,
+    }
+    # Never replay a decision after a timeout or a Streamlit rerun.
+    state.action = None
+    try:
+        response = state.client.post(
+            "/availability/decision",
+            json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        response.raise_for_status()
+        result = response.json()
+        state.messages.append(("assistant", result["answer"], result["sources"]))
+    except httpx.HTTPStatusError as exc:
+        text = (
+            "Proposal unavailable. Please ask again."
+            if exc.response.status_code in (404, 409)
+            else "Could not verify the decision. Check availability with planning."
+        )
+        state.messages.append(("assistant", text, []))
+    except (httpx.RequestError, ValueError):
+        state.messages.append(
+            ("assistant", "Check availability with planning before retrying.", [])
+        )
     st.rerun()
 
 
@@ -99,6 +134,7 @@ def main() -> None:
                 "When am I working this week?",
                 "Hoe vraag ik verlof aan?",
                 "Can I cancel my Friday shift?",
+                "I can't work on Friday.",
             ]
             if token
             else [
@@ -133,6 +169,15 @@ def main() -> None:
         st.chat_message("user").text(message)
         with st.spinner("Checking FlexPunt…"):
             submit(message, token)
+        return
+    if token and state.action:
+        # Bind widget identity to this preview so an old click cannot approve a new date.
+        with st.container(horizontal=True):
+            if st.button("Confirm", key=f"confirm-{state.action}", type="primary"):
+                decide(token, True)
+            if st.button("Cancel", key=f"cancel-{state.action}"):
+                decide(token, False)
+        st.caption("Expires in 5 minutes. Sending a new message replaces this request.")
 
 
 main()

@@ -15,6 +15,9 @@ def conversations(monkeypatch):
     records = {}
     client = Mock()
     client.get.side_effect = records.get
+    client.delete.side_effect = client.getdel.side_effect = lambda key: records.pop(
+        key, None
+    )
     client.set.side_effect = lambda key, value, ex: records.update({key: value})
     store = Conversations(client, InMemorySaver(), 30)
     monkeypatch.setattr(app.state, "profile", "open", raising=False)

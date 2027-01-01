@@ -1,4 +1,4 @@
-"""Read-only boundary around the planning server, which trusts every caller."""
+"""Worker-scoped boundary around the planning server, which trusts every caller."""
 
 import os
 from datetime import date, time
@@ -87,3 +87,26 @@ def own_records(viewer: Viewer, resource: str, period: DateRange) -> list[dict]:
         if period.start <= record.date <= period.end:
             records.append(record.model_dump(mode="json"))
     return sorted(records, key=lambda r: (r["date"], r.get("start", "")))
+
+
+def mark_unavailable(viewer: Viewer, day: date) -> bool:
+    """Send one confirmed change. A lost response must never trigger a second PUT."""
+    if not viewer.worker_id or not viewer.contract or day < viewer.today:
+        raise PermissionError("A current worker and date are required")
+    expected = {"date": day.isoformat(), "available": False}
+    payload = {"worker_id": viewer.worker_id, **expected}
+    url = os.environ["PLANNING_URL"].rstrip("/")
+    try:
+        response = httpx.put(
+            f"{url}/availability", json=payload, timeout=3, trust_env=False
+        )
+        response.raise_for_status()
+        reply = response.json()
+        if reply == payload and reply["available"] is False:
+            return True
+    except (httpx.HTTPError, ValueError):
+        # Planning may have committed the change before the connection failed.
+        pass
+    return own_records(viewer, "availability", DateRange(start=day, end=day)) == [
+        expected
+    ]

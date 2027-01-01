@@ -8,6 +8,47 @@ from streamlit.testing.v1 import AppTest
 APP = str(Path(__file__).with_name("app.py"))
 
 
+def test_preview_buttons(monkeypatch):
+    """Reruns and account switches must not trigger a decision or preserve buttons."""
+    calls = []
+
+    def respond(client, url, **kwargs):
+        """Return an opaque action ID without exposing worker data."""
+        calls.append((url, kwargs["json"]))
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", "http://stub" + url),
+            json={
+                "answer": "Preview",
+                "sources": [],
+                "conversation_id": "thread",
+                "action_id": "one",
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "post", respond)
+    ui = AppTest.from_file(APP).run()
+    ui.selectbox[0].select("Samira").run()
+    for label in ("Cancel", "Confirm"):
+        ui.chat_input[0].set_value("I can't work on Friday").run()
+        ui.run()
+        next(b for b in ui.button if b.label == label).click().run()
+        ui.run()
+        assert calls[-1] == (
+            "/availability/decision",
+            {
+                "conversation_id": "thread",
+                "action_id": "one",
+                "confirm": label == "Confirm",
+            },
+        )
+        assert not ui.session_state["action"]
+    ui.chat_input[0].set_value("I can't work on Friday").run()
+    ui.selectbox[0].select("Tom").run()
+    assert not ui.session_state["action"] and len(calls) == 5
+    assert not ui.exception
+
+
 def test_account_switch_and_reruns(monkeypatch):
     """Check one POST per submission and discard credentials across accounts."""
     calls = []

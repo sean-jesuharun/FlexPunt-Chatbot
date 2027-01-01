@@ -47,7 +47,7 @@ The application resolves a supplied token using the [test accounts](../test-acco
 | --- | --- | --- |
 | Search documents | Public only | Public and internal |
 | Read shifts and availability | Hidden and denied | Own records only |
-| Request an availability change, if enabled | Hidden and denied | Own dates only, with confirmation |
+| Request an unavailable day | Hidden and denied | Own dates only, with confirmation |
 
 - **Session context.** Read the assignment date from the [planning API](../mock-api/api.py). For workers, select only their contract from the worker list. The model may receive role, date and contract. Tokens, identity mappings and the full worker list stay outside the model.
 - **Two permission checks.** Expose only permitted tools to the model. Independently authorize each request in application code, including requests for hidden tools. The application supplies the worker ID and document visibility filter. The model cannot override either.
@@ -89,7 +89,9 @@ Support Dutch follow-ups using the same evidence and permission checks. Respond 
 
 For “I can't work on Friday”, resolve the date and check the worker's schedule. Explain that planning must release any existing shift. Show the proposed date and change, then ask for explicit confirmation.
 
-The application holds the pending change for that worker and session. A rejection, changed date or identity change invalidates it. Only the user's confirmation of the exact pending change permits the write. Report success only after the API accepts it. Marking Samira unavailable on 15 January must leave her confirmed shift intact.
+The model can propose one date. FastAPI checks the worker's shifts and stores an opaque action ID, owner, date and display language in Redis for up to five minutes under the conversation ID. The only supported change is marking that day unavailable. The agent has no write tool.
+
+Streamlit clears the controls on account changes. A different account cannot use the original conversation. New messages invalidate the old proposal. Confirm and Cancel both consume the exact action once under the conversation lock. Only Confirm sends a PUT using the authenticated worker ID. If the response is unclear, the backend reads availability back before reporting success. It never retries a PUT. Samira's confirmed shift stays scheduled until planning releases it.
 
 ## Verification and hand-in
 
