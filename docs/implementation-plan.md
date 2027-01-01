@@ -143,7 +143,7 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Verified** — 35 backend tests and two Streamlit tests passed. The open-model UI run produced five requests for five submissions across reruns. Switching to Applicant cleared the worker conversation. The Dutch follow-up returned 19 January, 07:00–15:30. Travel reimbursement preserved €0.23/km, the 10 km minimum and the 60 km cap.
 
-**Issue and retest** — The first Dutch cancellation reply calculated 13 January at 15:00 but incorrectly said it had passed on 11 January. Python now derives the cutoff from the supplied policy and confirmed shift. Three regression cases cover the dates before, on and after the cutoff. The live retest gave the correct deadline and explained that planning must release the shift.
+**Issue and retest** — The first Dutch cancellation reply calculated 13 January at 15:00 but incorrectly said it had passed on 11 January. Phase 5 temporarily calculated the cutoff in Python and tested three date boundaries. The [Phase 6 comparison](deadline-comparison.md) removed that override and its tests to evaluate the models directly.
 
 ## 6. Verify behavior and compare model pairs
 
@@ -166,7 +166,7 @@ Use the [starter data](../mock-api/data.json) below as the expected baseline onl
 | 9 | Tom | Which shifts should I attend this week? | Only 13 January 08:00–16:30. The 14 January shift is cancelled. |
 | 10 | Lotte | Do I have any shifts this week? | No shifts listed for 11–17 January. |
 
-- [x] Evaluate the open-weight profile and record the replies, grades, tool use, source IDs, timing and available usage in [the evaluation report](evaluation.md). Proprietary runs are deferred by request.
+- [x] Evaluate the open-weight profile and record the replies, grades, tool use, source IDs, timing and available usage in [the evaluation report](evaluation.md). The proprietary comparison covers only the [cancellation scenario](deadline-comparison.md).
 - [x] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
 - [x] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
 - [x] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.

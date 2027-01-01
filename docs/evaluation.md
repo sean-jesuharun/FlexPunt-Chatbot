@@ -205,7 +205,7 @@ The broader context improved completeness for case 1 and left the answer to case
 - [Worker tests](../tests/test_workers.py) examined model inputs after mixed-worker API responses, checked date boundaries, invalid ownership arguments, empty records and timeouts. [Conversation tests](../tests/test_chat.py) checked isolation, expired threads and stale evidence.
 - The live planning API confirmed Daan declared availability on 14 January with zero shifts that day. This check was separate from the ten scored questions.
 - No unauthorized tool execution or disclosure appeared in the recorded cases. Context isolation was inspected using controlled offline inputs. The live traces retain only tool metadata, source IDs, token counts and replies.
-- An earlier [Phase 5 failure](implementation-plan.md#5-connect-the-streamlit-demo) incorrectly described a future cancellation deadline as past. The fix and retest are recorded separately. This evaluation does not count that retest as a scored case.
+- The [Phase 6 deadline comparison](deadline-comparison.md) revisits a Phase 5 failure after removing the Python override. Its eight live replies are separate from these ten scored cases.
 
 ## Reproduce
 
