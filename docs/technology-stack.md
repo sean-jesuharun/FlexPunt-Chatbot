@@ -1,6 +1,6 @@
 # FlexPunt technology stack
 
-This document records the technology choices left open in the [chatbot architecture](architecture.md). It describes the planned prototype. The chat and embedding models are still to be selected.
+This document records the technology choices for the [chatbot architecture](architecture.md), including two model pairs selected for evaluation.
 
 ## Application
 
@@ -38,11 +38,17 @@ ChromaDB holds shared document knowledge. Redis holds conversation state. The [m
 | Docker Compose | Coordinate the frontend, backend, Redis and planning system locally. Verify setup against the assessment's ten-minute target. |
 | Git and GitHub | Track tested milestones on `dev` and keep `main` for the submission. |
 
-## Open model choices
+## Selected model pairs
 
-Select both models from the options available under the project's Vercel AI Gateway credits.
+Both pairs use Vercel AI Gateway. The table lists the exact model IDs for each configuration.
 
-- **Chat model** — Check reliable tool selection, English and Dutch follow-ups, grounded answers and cost per conversation.
-- **Embedding model** — Test whether English and Dutch queries retrieve the correct English passages, including similar policies and distinct vacancies.
+| Model type | Agent and chat model | Embedding model | Planned use |
+| --- | --- | --- | --- |
+| Proprietary | `openai/gpt-5.2` | `voyage/voyage-4-large` | Quality benchmark |
+| Open-weight | `deepseek/deepseek-v4.1-flash-1214` | `alibaba/qwen3-embedding-8b` | Development and lower-cost comparison |
+
+Use a separate ChromaDB collection for each embedding model. Embed the same document chunks in both collections and search each with its corresponding model.
+
+Run both pairs on the same ten questions. Compare tool selection, grounded answers, permission handling, English and Dutch follow-ups, latency and cost. Check retrieved passages separately to distinguish retrieval errors from answer errors. Choose the default pair after reviewing the results.
 
 Reuse stored document embeddings while the content and embedding model remain unchanged. Mock model calls in routine tests and reserve live calls for integration checks, the ten-question evaluation and the demo.
