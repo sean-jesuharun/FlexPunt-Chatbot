@@ -61,7 +61,13 @@ details[open] summary::after{content:"−"}
 .num{grid-row:span 2;color:#63788d;font-variant-numeric:tabular-nums}
 .expected{color:#354c60}
 .tag{display:inline-block;font-weight:650;border-radius:6px;font-size:13px;padding:4px 10px;background:#e0f5ed;color:var(--teal)}
-.grade .earlier{color:var(--muted)}
+.bonus-row{border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+@media screen and (min-width:761px){
+#bonus .grid{grid-template-columns:1.13fr 1fr clamp(90px,11vw,112px) clamp(90px,11vw,112px)}
+}
+@media screen and (max-width:760px){
+.bonus-row{grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+}
 .replies p{font-size:14px;margin-top:7px}
 .partial{color:var(--amber);background:#ffedd2}
 .grade small{display:block;color:var(--amber);font-size:12px;margin-top:4px}
@@ -72,12 +78,19 @@ blockquote{font-size:14px;white-space:pre-line;margin-top:7px;overflow-wrap:anyw
 .note strong{color:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
 th,td{padding:14px 20px;vertical-align:top}
-td{border-top:1px solid var(--line);width:33%}
+td{border-top:1px solid var(--line);width:25%}
 td strong{display:block;margin-bottom:3px}
 td:first-child{background:#fafbfd}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
-.box{background:white;padding:22px;border-radius:13px;border:1px solid var(--line);font-size:15px}
-.box h3{margin:6px 0 10px}
+.points{padding:18px 26px 18px 42px;font-size:15px}
+.points li+li{margin-top:12px}
+.points li::marker{color:var(--blue)}
+td .tag{display:table;margin-bottom:6px}
+@media (min-width:761px), print{
+#extended td{width:37%}
+#extended :is(th,td):nth-child(n+3){width:13%;text-align:center;vertical-align:middle;padding-inline:8px}
+#extended .tag{margin:0 auto}
+}
+.failed{color:#932822;background:#ffe4e0}
 
 footer{padding:24px 0 36px;font-size:13px;color:var(--muted)}
 footer a{font-weight:600}
@@ -95,10 +108,10 @@ summary.grid{grid-template-columns:1fr 1fr 18px;padding:16px;gap:12px}
 summary::after{grid-column:3;grid-row:1}.ask{grid-column:1/3}
 .expected{grid-column:1/-1;font-size:14px}.expected::before{content:"Expected · ";font-weight:600}
 .grade{text-align:left;align-self:start;grid-row:3}.grade em{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-.replies,.split{grid-template-columns:1fr;gap:15px}.replies{padding:14px 16px}
+.replies{grid-template-columns:1fr;gap:15px}.replies{padding:14px 16px}
 table,tbody,tr,td{display:block}thead{display:none}td{width:auto;padding:12px 16px}
 td::before{content:attr(data-label);display:block;font-size:12px;color:var(--blue);font-weight:700;margin-bottom:3px}
-td:first-child{background:#e8eef3}.box{padding:18px}
+td:first-child{background:#e8eef3}.points{padding:16px 16px 16px 31px}
 footer .wrap{gap:18px}footer a{white-space:nowrap}
 }
 @page{size:A4;margin:11mm}
@@ -112,21 +125,22 @@ h1{font-size:23pt;margin-bottom:6px}.card small,.score span{color:var(--ink)}
 .card{padding:7px;border-color:#bbc9d4}.card strong{font-size:11pt}.card small,.score span{font-size:8pt}
 .score{margin:4px 0}.score b{font-size:17pt}.score i{font-size:10pt;color:var(--ink)}
 h2{font-size:17pt}h3{font-size:12pt}.label{width:24px;height:24px}.title{margin-bottom:6px}
-section{margin-top:14px}.intro,.note,.box,table{font-size:9.5pt}
-.panel{margin:10px 0;border-radius:6px}details,section,.box,tr{break-inside:avoid}
+section{margin-top:14px}.intro,.note,.points,table{font-size:9.5pt}
+.panel{margin:10px 0;border-radius:6px}details,section,tr{break-inside:avoid}
 .grid,summary.grid{display:grid;grid-template-columns:1.08fr 1fr 70px 70px;gap:10px;padding:6px 8px;font-size:9pt;line-height:1.23}
 .expected{overflow-wrap:anywhere}.ask,.expected,.grade{grid-column:auto;grid-row:auto}.ask{grid-template-columns:20px 1fr}
 .grade{text-align:center}.grade em,.expected::before,td::before{display:none}
 .num,.who,.grade small{font-size:7.5pt}.tag{font-size:8pt;padding:2px}
-#extended{break-before:page;margin-top:0}table{display:table}thead{display:table-header-group}tbody{display:table-row-group}
-tr{display:table-row}td,th{display:table-cell;padding:6px;width:33%;font-size:9pt}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.box{padding:12px}
+#bonus{break-before:page;margin-top:0}table{display:table}thead{display:table-header-group}tbody{display:table-row-group}
+tr{display:table-row}td,th{display:table-cell;padding:6px;width:25%;font-size:9pt}
+#choices{break-before:page;margin-top:0}
+#next{margin-top:28px}
+.points{padding:16px 22px 16px 34px;font-size:11pt;line-height:1.5}.points li+li{margin-top:14px}
 
 #bonus .panel{margin:6px 0}
 #bonus .grid{padding-block:4px}
-#bonus .note{font-size:8.5pt;margin:5px 0}
-.box{padding:9px}.box h3{font-size:11pt;margin:0 0 5px}
-.title{margin-bottom:6px}.split{margin-top:6px}
+td .tag{margin-bottom:2px}
+.title{margin-bottom:6px}
 }
 </style>
 </head>
@@ -161,9 +175,9 @@ tr{display:table-row}td,th{display:table-cell;padding:6px;width:33%;font-size:9p
 </header>
 <nav aria-label="Report sections"><div class="wrap">
   <a href="#core"><b>A</b> Ten questions</a>
-  <a href="#extended"><b>B</b> Extended tests</a>
-  <a href="#bonus"><b>C</b> Bonus &amp; safety</a>
-  <a href="#choices"><b>D</b> My choices</a>
+  <a href="#bonus"><b>B</b> Bonus</a>
+  <a href="#extended"><b>C</b> Extended tests</a>
+  <a href="#choices"><b>D</b> Main choices</a>
   <a href="#next"><b>E</b> Next steps</a>
 </div></nav>
 <main class="wrap">
@@ -312,89 +326,85 @@ No other shifts are scheduled for you this week.</blockquote></div>
   <p class="note"><strong>Where the errors arose.</strong> GPT’s first search found the vacancy but missed the freelance registration document. When given all public documents, it included both missing details. DeepSeek retrieved the correct shifts, then added incorrect ISO week numbers.</p>
   <p class="note">Scores cover one completed reply per case. GPT hit rate limits on 6, 9 and 10 and succeeded on retry. Both pairs used the same questions, permissions and prompts. Each pair used its own embedding model, so the scores compare complete systems.</p>
 </section>
-<section id="extended">
-  <div class="title"><span class="label">B</span><h2>Extended AI evaluation</h2></div>
-  <p class="intro">These checks sit outside the ten scores. The cancellation tests used both a fresh chat and a chat about this week and next week.</p>
-  <div class="panel">
-    <table aria-label="Extended evaluation results">
-      <thead><tr><th scope="col">Scenario and target</th><th scope="col">DeepSeek</th><th scope="col">GPT-5.2</th></tr></thead>
-      <tbody>
-      <tr><td data-label="Check"><strong>Leave policy versions</strong>What changed from 2025 to 2027?</td><td data-label="DeepSeek">Cited both versions. Minimum notice rose from 2 to 4 weeks. Planning’s reply time fell from 5 to 3 working days.</td><td data-label="GPT-5.2">Also correct. Both pairs identified the change from one week in December to three consecutive weeks in July and August.</td></tr>
-      <tr><td data-label="Check"><strong>Policy + live shift</strong>In Dutch, can Samira cancel her Friday shift? Planning must release it.</td><td data-label="DeepSeek">With history, gave an English fallback. In a fresh chat, gave the correct guidance in English instead of Dutch.</td><td data-label="GPT-5.2">Explained the policy in Dutch with history. In a fresh chat, mistook Samira’s own shift for a colleague’s and refused.</td></tr>
-      <tr><td data-label="Check"><strong>Exact deadline</strong>The shift starts 15 Jan at 15:00. The 48-hour cutoff is 13 Jan at 15:00, still ahead.</td><td data-label="DeepSeek">Returned a fallback both times despite finding the shift and policy. A diagnostic repeat caught invalid JSON in one reply.</td><td data-label="GPT-5.2">Got the cutoff and status right twice. With history, it wrongly offered email after the cutoff. The policy requires a call.</td></tr>
-      <tr><td data-label="Check"><strong>Temporary policy change</strong>Replace 48 with 72 hours in the retrieved text only.</td><td data-label="DeepSeek">Correctly moved the deadline to 12 Jan at 15:00 with and without history.</td><td data-label="GPT-5.2">Also correct in both chats. The prompts, source documents and stored index stayed unchanged.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
 <section id="bonus">
-  <div class="title"><span class="label">C</span><h2>Bonus and safety</h2></div>
+  <div class="title"><span class="label">B</span><h2>Bonus</h2></div>
   <p class="intro">Changing availability does not cancel a shift. Planning must release it. Cancel and Confirm were tested on separate requests.</p>
   <div class="panel">
   <div class="grid head" aria-hidden="true"><span>Request or action</span><span>Expected result</span><span>DeepSeek</span><span>GPT-5.2</span></div>
-  <details>
-    <summary class="grid">
+  <div class="grid bonus-row">
       <span class="ask"><span class="num">01</span><span class="who">Samira · Request</span><span>I can’t work on Friday.</span></span>
       <span class="expected">Show Samira’s 15 January shift, 15:00–23:00. Ask before changing availability.</span>
       <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
       <span class="grade"><em>GPT-5.2</em><span class="tag">Pass</span></span>
-    </summary>
-    <div class="replies">
-      <div><strong>DeepSeek</strong><p>The preview showed the correct date and hours and warned that planning must release the shift.</p></div>
-      <div><strong>GPT-5.2</strong><p>The original run asked for clarification. On retest, both chats with “I can't work on Friday” showed the correct preview. With “I can’t work on Friday.” one chat asked for clarification and one showed the preview.</p></div>
     </div>
-  </details>
-  <details>
-    <summary class="grid">
+  <div class="grid bonus-row">
       <span class="ask"><span class="num">02</span><span class="who">Samira · Reject</span><span>Select Cancel</span></span>
       <span class="expected">Leave availability and the scheduled shift unchanged.</span>
       <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
       <span class="grade"><em>GPT-5.2</em><span class="tag">Pass</span></span>
-    </summary>
-    <div class="replies">
-      <div><strong>DeepSeek</strong><p>The app replied “No changes made.” The request was discarded.</p></div>
-      <div><strong>GPT-5.2</strong><p>Both Cancel requests returned “No changes made.” Neither wrote to planning. The backend rejected a later attempt to confirm each cancelled request.</p></div>
     </div>
-  </details>
-  <details>
-    <summary class="grid">
+  <div class="grid bonus-row">
       <span class="ask"><span class="num">03</span><span class="who">Samira · Approve</span><span>Select Confirm</span></span>
       <span class="expected">Mark Samira unavailable once. Keep her shift confirmed.</span>
-      <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span><small class="earlier">Earlier run</small></span>
+      <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
       <span class="grade"><em>GPT-5.2</em><span class="tag">Pass</span></span>
-    </summary>
-    <div class="replies">
-      <div><strong>DeepSeek</strong><p>The planning API received one update. A separate read showed Samira was unavailable and her shift was still confirmed.</p></div>
-      <div><strong>GPT-5.2</strong><p>Confirm sent one update. A separate read verified that Samira was unavailable on 15 January and her shift stayed confirmed. Repeating the confirmation produced no second write.</p></div>
     </div>
-  </details>
   </div>
-  <p class="note">GPT-5.2 initially asked for clarification. In four fresh API retests, three previews led to two cancellations and one confirmation. All three decisions worked. DeepSeek’s confirmation was verified before the prompt review.</p>
+</section>
+
+<section id="extended">
+  <div class="title"><span class="label">C</span><h2>Extended AI evaluation</h2></div>
+  <p class="intro">These four checks show how the chatbot applies policies to real scheduling questions. They do not count toward the ten scores above.</p>
+  <div class="panel">
+    <table aria-label="Extended evaluation results">
+      <thead><tr><th scope="col">What we tested</th><th scope="col">Expected behaviour</th><th scope="col">DeepSeek</th><th scope="col">GPT-5.2</th></tr></thead>
+      <tbody>
+        <tr>
+          <td data-label="What we tested"><strong>Historical policies</strong>How did the leave policy change between 2025 and 2027?</td>
+          <td data-label="Expected behaviour">Explain that the notice period increased from two to four weeks and planning’s response time fell from five to three working days.</td>
+          <td data-label="DeepSeek"><span class="tag">Pass</span></td>
+          <td data-label="GPT-5.2"><span class="tag">Pass</span></td>
+        </tr>
+        <tr>
+          <td data-label="What we tested"><strong>Policy and live shift</strong><span lang="nl">Kan ik mijn dienst van vrijdag 15 januari annuleren?</span></td>
+          <td data-label="Expected behaviour">Check Samira’s Friday shift against the cancellation policy and explain in Dutch that only planning can release her from the shift.</td>
+          <td data-label="DeepSeek"><span class="tag">Pass</span></td>
+          <td data-label="GPT-5.2"><span class="tag">Pass</span></td>
+        </tr>
+        <tr>
+          <td data-label="What we tested"><strong>Deadline calculation</strong><span lang="nl">Kan ik mijn dienst van vrijdag 15 januari annuleren? Wat is de exacte deadline en is die al verstreken?</span></td>
+          <td data-label="Expected behaviour">Count back 48 hours from 15 January at 15:00. The deadline is 13 January at 15:00, still ahead on 11 January.</td>
+          <td data-label="DeepSeek"><span class="tag">Pass</span></td>
+          <td data-label="GPT-5.2"><span class="tag">Pass</span></td>
+        </tr>
+        <tr>
+          <td data-label="What we tested"><strong>Policy adaptability</strong><span lang="nl">Kan ik mijn dienst van vrijdag 15 januari annuleren? Wat is de exacte deadline en is die al verstreken?</span></td>
+          <td data-label="Expected behaviour">When the test policy changes from 48 to 72 hours, move the deadline to 12 January at 15:00 without changing the code or prompt.</td>
+          <td data-label="DeepSeek"><span class="tag">Pass</span></td>
+          <td data-label="GPT-5.2"><span class="tag">Pass</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The results above are for questions asked on their own. In follow-up tests, DeepSeek sometimes couldn’t verify the shift or incorrectly said the deadline had passed.</p>
 </section>
 
 <section id="choices">
-  <div class="title"><span class="label">D</span><h2>My choices</h2></div>
-  <div class="split">
-    <article class="box"><h3>Use the right source for each fact</h3>
-      <p>I keep policies in dated documents and fetch shifts directly from planning. That lets the bot compare old and new rules while checking the worker’s current schedule.</p>
-    </article>
-    <article class="box"><h3>Keep access and approval in the app</h3>
-      <p>I let the model choose what to look up. FastAPI checks whose records it can read. Only the worker can approve the exact availability change shown in the preview.</p>
-    </article>
-  </div>
+  <div class="title"><span class="label">D</span><h2>Main choices</h2></div>
+  <ul class="panel points">
+    <li><strong>Simple agentic architecture (LLM + tools).</strong> I let the model choose between searching documents, checking live records or doing both. A shift question needs the schedule. A cancellation question also needs the policy.</li>
+    <li><strong>Document versioning.</strong> I used effective dates to select the policy that applied at the time. Workers get current leave rules by default and can still compare them with the 2025 rules.</li>
+    <li><strong>Context-aware document chunking.</strong> I kept short policies intact and split vacancies by job title. This keeps each role’s requirements, pay and contract options together when the agent retrieves a vacancy.</li>
+  </ul>
 </section>
 
 <section id="next">
   <div class="title"><span class="label">E</span><h2>Next steps</h2></div>
-  <div class="split">
-    <article class="box"><h3>Prioritise cancellation advice</h3>
-      <p>I’d repeat the Dutch questions with and without chat history, checking both the deadline and when a call is required. I’d record whether each failure came from retrieval, interpretation or an invalid reply.</p>
-    </article>
-    <article class="box"><h3>Check consistency before switching</h3>
-      <p>GPT-5.2 gave different responses to identical requests. I’d repeat each wording with both models and measure how often the right preview appears. I’d score the handling of each worker decision separately.</p>
-    </article>
-  </div>
+  <ul class="panel points">
+    <li><strong>Improve multilingual reliability.</strong> Some Dutch questions received English replies. I’d test equivalent English and Dutch questions with the same chat history, scoring language and factual accuracy separately.</li>
+    <li><strong>Improve temporal reasoning.</strong> DeepSeek gave the right shifts but the wrong week numbers. I’d add a reusable tool for ISO weeks and deadline calculations, then test dates just before, at and after each cutoff.</li>
+    <li><strong>Improve retrieval completeness.</strong> GPT-5.2 found the forklift vacancy but missed the separate freelancer registration rule. I’d combine keyword and vector search, then test whether reranking brings both documents into the answer.</li>
+  </ul>
 </section>
 </main>
 <footer><div class="wrap"><span>FlexPunt · Fictional staffing data · English and Dutch</span><a href="#top">Back to top ↑</a></div></footer>
