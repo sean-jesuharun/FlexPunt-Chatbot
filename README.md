@@ -6,7 +6,7 @@ Ask about jobs as an applicant or select a fictional worker account to check shi
 
 ## Local quick start
 
-The setup target is 10 minutes with Python, Redis and a gateway key ready. On Windows, run the commands in [Ubuntu 24.04 on WSL](https://learn.microsoft.com/windows/wsl/install).
+The setup target is 10 minutes with Python, Redis and a gateway key ready. Choose [Windows PowerShell](#windows-powershell) or [Linux and macOS](#linux-and-macos) after configuring the key below.
 
 If you already have the project, open the folder containing `test-accounts.json`. Otherwise, clone the repository with Git.
 
@@ -17,17 +17,82 @@ cd FlexPunt-Chatbot
 
 ### What you need
 
-- **Python 3.12** with pip and venv. On Ubuntu 24.04 run `sudo apt update && sudo apt install python3.12-venv`. On macOS run `brew install python@3.12`.
-- **Redis 8** with Search and JSON enabled for conversation history. See step 1.
+- **Python 3.12** with pip and venv. On Windows install [64-bit Python 3.12](https://www.python.org/downloads/release/python-31210/). On Ubuntu 24.04 run `sudo apt update && sudo apt install python3.12-venv`. On macOS run `brew install python@3.12`.
+- **Memurai for Redis 8.2** on Windows or **Redis 8** on Linux/macOS, with Search and JSON enabled.
 - **One [Vercel AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys)** with available credits and access to DeepSeek and Qwen. No separate provider keys are needed.
 
 The web app, backend, planning API, Redis and Chroma run locally. Live chat needs internet access. The gateway receives document text for embeddings and relevant chat context for answers, including selected worker records. Use only the fictional data provided.
+
+### Configure the local environment
+
+From the repository root, copy [`.env.example`](.env.example) to `.env` if you don't already have one. These commands preserve an existing file.
+
+- **Windows PowerShell** — `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`
+- **Linux or macOS** — `cp -n .env.example .env`
+
+Open `.env`, fill in `AI_GATEWAY_API_KEY` with your own key and keep the file private. **If you already have a `.env` file**, check that `REDIS_URL` uses `127.0.0.1` for local Memurai or Redis. The hostname `redis` in older configurations refers to a container service.
+
+```dotenv
+AI_GATEWAY_API_KEY=replace_with_your_key
+MODEL_PROFILE=open
+REDIS_URL=redis://127.0.0.1:6379
+PLANNING_URL=http://127.0.0.1:8099
+CHAT_IDLE_MINUTES=30
+```
+
+## Windows PowerShell
+
+Tested on 64-bit Windows with [Python 3.12.10](https://www.python.org/downloads/release/python-31210/) and Memurai Developer 8.2.3. No WSL or Docker is required.
+
+### 1. Start Memurai
+
+Download the **Windows Redis 8.2 Developer** MSI from [Memurai](https://www.memurai.com/download). Save it as `MemuraiDeveloper.msi` in Downloads. The following commands extract the files without installing a service. The [JSON and Search modules](https://docs.memurai.com/en/modules) must be loaded explicitly.
+
+```powershell
+$msi = "$HOME\Downloads\MemuraiDeveloper.msi"
+$dest = "$env:LOCALAPPDATA\FlexPunt\MemuraiLocal"
+$setup = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$dest`"" -Wait -PassThru
+if ($setup.ExitCode -ne 0) { throw "Check the MSI path and extraction permissions." }
+```
+
+Run this each time you start the demo. Leave this terminal open.
+
+```powershell
+Set-Location "$env:LOCALAPPDATA\FlexPunt\MemuraiLocal\Memurai"
+.\memurai.exe --bind 127.0.0.1 --port 6379 --loadmodule rejson.dll --loadmodule redisearch.dll
+```
+
+### 2. Install dependencies
+
+In another PowerShell terminal at the repository root, check that the first command lists both `search` and `ReJSON`, then install the project.
+
+```powershell
+& "$env:LOCALAPPDATA\FlexPunt\MemuraiLocal\Memurai\memurai-cli.exe" MODULE LIST
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[ui]'
+```
+
+If `py -3.12` is unavailable, use the full path to your Python 3.12 executable instead.
+
+### 3. Start the three services
+
+Use three PowerShell terminals in the repository root. Windows uses ports 18100 and 18501 to avoid conflicts with services on the default ports.
+
+| Terminal | Command |
+| --- | --- |
+| 1 · Mock planning API | `.\.venv\Scripts\python.exe mock-api/api.py` |
+| 2 · FastAPI backend | `.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 18100` |
+| 3 · Streamlit chat | `$env:BACKEND_URL='http://127.0.0.1:18100'; .\.venv\Scripts\python.exe -m streamlit run src/frontend/app.py --server.address 127.0.0.1 --server.port 18501` |
+
+Check [backend health](http://127.0.0.1:18100/health) for `"ready": true` and `"today": "2027-01-11"`. **[Open the chat](http://127.0.0.1:18501)** and [try the sample questions](#try-it). The first document search builds the local Chroma index.
+
+## Linux and macOS
 
 ### 1. Start Redis
 
 Choose the instructions for your operating system.
 
-- On **Ubuntu or WSL**, follow the [official Redis APT instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/) to install the full server, then run `sudo service redis-server start`.
+- On **Ubuntu**, follow the [official Redis APT instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/) to install the full server, then run `sudo service redis-server start`.
 - On **macOS** with [Homebrew](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/homebrew/), run `brew install redis` and `brew services start redis`.
 
 Check that Redis responds with `PONG` and lists both `search` and `ReJSON`.
@@ -46,19 +111,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -e '.[ui]'
 ```
 
-### 3. Configure the key
-
-Create or edit `.env` in the repository root. Use your gateway key in place of the placeholder and keep the file private. For local Redis, use `127.0.0.1` even if your existing file uses a different hostname.
-
-```dotenv
-AI_GATEWAY_API_KEY=replace_with_your_key
-MODEL_PROFILE=open
-REDIS_URL=redis://127.0.0.1:6379
-PLANNING_URL=http://127.0.0.1:8099
-CHAT_IDLE_MINUTES=30
-```
-
-### 4. Start the three services
+### 3. Start the three services
 
 Keep Redis running. Open three terminals in the repository root. Run one command in each, in order. The commands use the virtual environment directly. If a port is in use, stop the old instance before starting a second one.
 
@@ -82,15 +135,16 @@ Wait for **Application startup complete** in terminal 2. Check [backend health](
 | Samira | Show me Tom's shifts. | Refusal to share another worker's records |
 | Samira | I can't work on Friday. | Preview for 15 January. **Cancel** discards it. **Confirm** changes availability. Planning must still release the shift. |
 
-Switching accounts starts a new conversation. The [demo accounts](test-accounts.json) also include Tom, Daan and Lotte.
+Switching accounts starts a new conversation. The [demo accounts](test-accounts.json) also include Tom, Daan and Lotte. DeepSeek can ask for clarification or give an incorrect ISO week number even when the shift dates are correct.
 
 ## Checks and shutdown
 
-- If **startup fails**, check the Redis modules and `REDIS_URL`. Check [the planning date](http://127.0.0.1:8099/today) if health reports planning unavailable.
-- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional `.venv/bin/python -m scripts.gateway_check` uses credits to test both models.
-- Run **offline tests** with `.venv/bin/python -m pytest -q`. No gateway key or running services are needed.
+- **`Checkpoint setup failed`** — Keep Memurai or Redis running and verify that `MODULE LIST` includes `search` and `ReJSON`. Set `REDIS_URL=redis://127.0.0.1:6379` in `.env`. A value already set in the terminal takes precedence, so open a fresh terminal if needed and restart FastAPI.
+- If health reports **planning unavailable**, check [the planning date](http://127.0.0.1:8099/today) and confirm the mock API is running in terminal 1.
+- If **chat fails** despite healthy services, check the key, credits and `MODEL_PROFILE=open`. Restart terminal 2 after editing `.env`. The optional gateway check uses credits. Replace `-m pytest -q` below with `-m scripts.gateway_check` to test the open model pair.
+- Run **offline tests** with `.\.venv\Scripts\python.exe -m pytest -q` on Windows or `.venv/bin/python -m pytest -q` on Linux/macOS. No gateway key or running services are needed.
 - To **reset availability**, restart the planning API in terminal 1 and select **New chat**.
-- To **stop the demo**, press Ctrl+C in each terminal. If you started Redis for this demo, stop it with `sudo service redis-server stop` or `brew services stop redis`.
+- To **stop the demo**, press Ctrl+C in each terminal, including Memurai on Windows. If you started Redis on Linux/macOS for this demo, stop it with `sudo service redis-server stop` or `brew services stop redis`.
 
 ## Repository layout
 
