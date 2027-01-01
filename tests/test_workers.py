@@ -141,6 +141,11 @@ def test_worker_model_input(monkeypatch, respx_mock, tmp_path, combined):
 
     def bind(self, tools, **kwargs):
         """Capture both calls without sending any of the test data to a provider."""
+        # The model sees tool descriptions before retrieval. They must not give
+        # away the policy or prescribe a cancellation workflow.
+        for tool in tools:
+            assert "48" not in tool.description
+            assert "cancel" not in tool.description.lower()
         assert {t.name for t in tools} == {
             "search_documents",
             "get_my_shifts",
@@ -184,6 +189,8 @@ def test_worker_model_input(monkeypatch, respx_mock, tmp_path, combined):
     # A cited model answer must survive even when both cancellation sources are present.
     assert response.json()["answer"] == "Test reply"
     assert response.json()["sources"] == sources
+    # Inspect policy wording, since the trace also contains random message UUIDs.
+    assert "48-hour" not in seen[0] and "48 hours" not in seen[0]
     assert ("48 hours" in seen[-1]) == combined
     assert "payroll" in seen[0] and "Own client" in seen[-1]
     for private in [
