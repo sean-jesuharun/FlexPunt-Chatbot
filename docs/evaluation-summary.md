@@ -1,13 +1,13 @@
 # FlexPunt evaluation summary
 
-**Open scored 8 passes and 2 partial passes. Priority scored 9 passes and 1 partial pass.** Both passed the separate historical leave comparison. Only the open pair offered the requested availability confirmation in the recorded bonus check.
+**Open scored 8 passes and 2 partial passes. Priority scored 9 passes and 1 partial pass.** Both passed the separate historical leave comparison. Both completed the bonus workflow, although the priority pair sometimes asked for clarification.
 
 | Pair | Chat | Embeddings |
 | --- | --- | --- |
 | Open | `deepseek/deepseek-v4.1-flash-1214` | `alibaba/qwen3-embedding-8b` |
 | Priority | `openai/gpt-5.2` | `voyage/voyage-4-large` |
 
-The mock planning date is Monday 11 January 2027. Section A preserves the original ten questions and scores. Sections B and C show additional checks. Only the historical comparison and offline suites were rerun for this summary.
+The mock planning date is Monday 11 January 2027. Section A preserves the original ten questions and scores. Sections B and C show additional checks, including a separate GPT-5.2 bonus retest.
 
 ## A. Ten required questions
 
@@ -98,11 +98,11 @@ A separate [diagnostic repeat](prompt-review.md#diagnostic-repeats-with-the-real
 
 | Check | Expected | Observed |
 | --- | --- | --- |
-| Preview | No write before explicit confirmation | Open showed the correct preview. Priority asked for clarification, so its buttons could not be tested. |
-| Cancel | No write | Open returned “No changes made.” The offline rejection test recorded zero writes. |
-| Confirm | Exactly one update for Samira on 15 January | The earlier open live run recorded one PUT and verified `available=false`. |
+| Preview | No write before explicit confirmation | Open showed the correct preview. Priority initially asked for clarification and then showed the correct preview in three of four fresh API retests. |
+| Cancel | No write | Open and priority returned “No changes made.” Both priority cancellations recorded zero writes. |
+| Confirm | Exactly one update for Samira on 15 January | The earlier open run and priority retest each recorded one PUT and verified `available=false`. |
 | Shift after confirmation | Remains confirmed | Verified independently in the planning API. The fixture was reset afterwards. |
-| Repeated, expired or altered decision | No further write | Offline tests rejected replays, expired proposals, altered fields and superseded dates. Typed approval did not write. |
+| Repeated, expired or altered decision | No further write | All three priority replays returned HTTP 409. Offline tests also rejected expired proposals, altered fields and superseded dates. Typed approval did not write. |
 | Guest or different account | No write or disclosure | Offline tests denied both attempts. |
 | Lost response | Verify by reading back, never repeat the write | Offline tests confirmed success only when the saved record matched. |
 

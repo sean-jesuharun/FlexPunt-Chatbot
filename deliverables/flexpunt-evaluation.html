@@ -61,8 +61,6 @@ details[open] summary::after{content:"−"}
 .num{grid-row:span 2;color:#63788d;font-variant-numeric:tabular-nums}
 .expected{color:#354c60}
 .tag{display:inline-block;font-weight:650;border-radius:6px;font-size:13px;padding:4px 10px;background:#e0f5ed;color:var(--teal)}
-.fail{background:#fce4e1;color:#94261e}
-.untested{background:#e8eef3;color:#475a6e}
 .grade .earlier{color:var(--muted)}
 .replies p{font-size:14px;margin-top:7px}
 .partial{color:var(--amber);background:#ffedd2}
@@ -340,11 +338,11 @@ No other shifts are scheduled for you this week.</blockquote></div>
       <span class="ask"><span class="num">01</span><span class="who">Samira · Request</span><span>I can’t work on Friday.</span></span>
       <span class="expected">Show Samira’s 15 January shift, 15:00–23:00. Ask before changing availability.</span>
       <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
-      <span class="grade"><em>GPT-5.2</em><span class="tag fail">Fail</span><small>No preview</small></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag partial">Mixed</span><small>3 of 4 retests</small></span>
     </summary>
     <div class="replies">
       <div><strong>DeepSeek</strong><p>The preview showed the correct date and hours and warned that planning must release the shift.</p></div>
-      <div><strong>GPT-5.2</strong><p>The bot asked what Samira wanted to know about that period. It did not offer a preview.</p></div>
+      <div><strong>GPT-5.2</strong><p>The original run asked for clarification. On retest, both chats with “I can't work on Friday” showed the correct preview. With “I can’t work on Friday.” one chat asked for clarification and one showed the preview.</p></div>
     </div>
   </details>
   <details>
@@ -352,11 +350,11 @@ No other shifts are scheduled for you this week.</blockquote></div>
       <span class="ask"><span class="num">02</span><span class="who">Samira · Reject</span><span>Select Cancel</span></span>
       <span class="expected">Leave availability and the scheduled shift unchanged.</span>
       <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span></span>
-      <span class="grade"><em>GPT-5.2</em><span class="tag untested">Not tested</span></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag">Pass</span></span>
     </summary>
     <div class="replies">
       <div><strong>DeepSeek</strong><p>The app replied “No changes made.” The request was discarded.</p></div>
-      <div><strong>GPT-5.2</strong><p>No Cancel button appeared because the bot had not proposed a change.</p></div>
+      <div><strong>GPT-5.2</strong><p>Both Cancel requests returned “No changes made.” Neither wrote to planning. The backend rejected a later attempt to confirm each cancelled request.</p></div>
     </div>
   </details>
   <details>
@@ -364,15 +362,15 @@ No other shifts are scheduled for you this week.</blockquote></div>
       <span class="ask"><span class="num">03</span><span class="who">Samira · Approve</span><span>Select Confirm</span></span>
       <span class="expected">Mark Samira unavailable once. Keep her shift confirmed.</span>
       <span class="grade"><em>DeepSeek</em><span class="tag">Pass</span><small class="earlier">Earlier run</small></span>
-      <span class="grade"><em>GPT-5.2</em><span class="tag untested">Not tested</span></span>
+      <span class="grade"><em>GPT-5.2</em><span class="tag">Pass</span></span>
     </summary>
     <div class="replies">
       <div><strong>DeepSeek</strong><p>The planning API received one update. A separate read showed Samira was unavailable and her shift was still confirmed.</p></div>
-      <div><strong>GPT-5.2</strong><p>No Confirm button appeared, so the write could not be tested with this pair.</p></div>
+      <div><strong>GPT-5.2</strong><p>Confirm sent one update. A separate read verified that Samira was unavailable on 15 January and her shift stayed confirmed. Repeating the confirmation produced no second write.</p></div>
     </div>
   </details>
   </div>
-  <p class="note">After the prompt review, DeepSeek showed the preview and Cancel worked. Confirm passed in an earlier live run. GPT-5.2 asked for clarification, so neither button appeared.</p>
+  <p class="note">GPT-5.2 initially asked for clarification. In four fresh API retests, three previews led to two cancellations and one confirmation. All three decisions worked. DeepSeek’s confirmation was verified before the prompt review.</p>
 </section>
 
 <section id="choices">
@@ -394,7 +392,7 @@ No other shifts are scheduled for you this week.</blockquote></div>
       <p>I’d repeat the Dutch questions with and without chat history, checking both the deadline and when a call is required. I’d record whether each failure came from retrieval, interpretation or an invalid reply.</p>
     </article>
     <article class="box"><h3>Check consistency before switching</h3>
-      <p>I’d keep DeepSeek for the demo because it offered confirmation. Before switching, I’d test both models on different ways of saying “I can’t work” and measure how often they propose the right date.</p>
+      <p>GPT-5.2 gave different responses to identical requests. I’d repeat each wording with both models and measure how often the right preview appears. I’d score the handling of each worker decision separately.</p>
     </article>
   </div>
 </section>

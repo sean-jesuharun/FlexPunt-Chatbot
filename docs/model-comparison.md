@@ -49,9 +49,13 @@ Samira's Friday shift starts 15 January at 15:00. On the simulated date of 11 Ja
 | Exact deadline, fresh chat | English fallback | Correct deadline, status and late-call rule in Dutch |
 | Diagnostic repeat of both exact questions | Invalid JSON with history, correct when fresh | Both deadlines and statuses correct. Fresh reply omitted the late-call instruction. |
 | Temporary 72-hour policy | Both correct | Both correct |
-| “I can't work on Friday” | Offered 15 January with shift warning. Cancel worked. | Asked “What would you like to know about that period?” No proposal, so Cancel could not be tested. |
+| “I can't work on Friday” | Offered 15 January with shift warning. Cancel worked. | Initially asked for clarification. On retest, three of four requests produced a preview. Cancel and Confirm both worked. |
 
-The temporary check changed only the returned passage in memory. Both pairs moved the deadline to 12 January at 15:00. No planning data changed. The priority preview ran through the chat API and the open preview through Streamlit. The API result determines whether the buttons appear.
+The temporary check changed only the returned passage in memory. Both pairs moved the deadline to 12 January at 15:00. The priority preview ran through the chat API and the open preview through Streamlit. The API result determines whether the buttons appear.
+
+**Bonus retest at `380cdbe`.** The initial GPT-5.2 clarification remains part of the original run. Four additional fresh chats used the same prompt and isolated mock planning instances. Both “I can't work on Friday” requests generated a preview. Of two “I can’t work on Friday.” requests, one led to clarification and one to a preview. Identical wording produced different outcomes, so these observations do not establish punctuation as the cause.
+
+The three previews correctly identified 15 January, 15:00–23:00 and explained that planning must release the shift. Two Cancel requests generated zero writes. One Confirm generated exactly one PUT. Independent reads verified the availability change and unchanged confirmed shift. All three replays returned 409. The backend handled these decisions through the API without another model call. These additional trials are outside the original cost and score comparison.
 
 All four initial GPT cancellation replies passed JSON validation and used Dutch. Only two met the full language and content criteria, compared with zero for the open pair. One used Markdown bold markers that the plain-text chat displays literally. Valid formatting alone does not guarantee correct advice.
 
