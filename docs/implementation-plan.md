@@ -1,6 +1,6 @@
 # FlexPunt implementation plan
 
-**Draft for review** — Checkboxes describe planned work. The earlier planning client and access tests are existing material to review before implementation.
+**Implementation tracker** — Checkboxes record verified milestones. The earlier planning client and access tests remain separate from the new backend.
 
 Build one working conversation at a time. First answer a public question through the API. Then add private policy answers, live shifts, follow-ups and the chat interface. Keep changes to availability disabled until the read-only system passes its checks.
 
@@ -78,15 +78,15 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Deliverable** — A developer can start the backend, verify its dependencies and diagnose configuration errors before sending a chat message.
 
-- [ ] Pin a tested Python 3.12 dependency set. Add a sample environment file with placeholders for the gateway key, model profile, Redis address and planning URL. Verify that Git ignores the real environment file, generated indexes and local caches before adding credentials.
-- [ ] Configure Docker Compose for FastAPI, the supplied mock API and Redis. The [mock server](../mock-api/api.py) binds to loopback. Have it share the backend's network namespace so FastAPI can use port 8099 without editing the starter or publishing that port. Add Streamlit in step 5.
-- [ ] Add a lightweight `GET /health` check. Test planning connectivity from the backend and write and read a throwaway LangGraph checkpoint using the chosen Redis image. Keep health checks free of paid model requests.
-- [ ] Configure the two exact [model pairs](technology-stack.md#selected-model-pairs) as named profiles. Start with the open-weight pair. For each, verify one small tool call and one embedding through Vercel AI Gateway. Check response shape and vector length before building the index. Record any unavailable profile explicitly.
-- [ ] Check the Redis image supports the checkpointer's required modules and initialize its indexes before accepting chat traffic. Persist Chroma data in a local volume. Ensure the backend can reach the mock API without a circular startup dependency. Keep Redis and the planning port private.
+- [x] Pin a tested Python 3.12 dependency set. Add a sample environment file with placeholders for the gateway key, model profile, Redis address and planning URL. Verify that Git ignores the real environment file, generated indexes and local caches before adding credentials.
+- [x] Configure Docker Compose for FastAPI, the supplied mock API and Redis. The [mock server](../mock-api/api.py) binds to loopback. Have it share the backend's network namespace so FastAPI can use port 8099 without editing the starter or publishing that port. Add Streamlit in step 5.
+- [x] Add a lightweight `GET /health` check. Test planning connectivity from the backend and write and read a throwaway LangGraph checkpoint using the chosen Redis image. Keep health checks free of paid model requests.
+- [x] Configure the two exact [model pairs](technology-stack.md#selected-model-pairs) as named profiles. In Phase 1, verify one small tool call and one embedding through Vercel AI Gateway **only for the open-weight pair**. Check response shape and vector length before building the index. Defer all proprietary calls until explicitly requested.
+- [x] Check the Redis image supports the checkpointer's required modules and initialize its indexes before accepting chat traffic. Persist Chroma data in a local volume. Ensure the backend can reach the mock API without a circular startup dependency. Keep Redis and the planning port private.
 
 **Pass when** the backend starts from the documented commands, the planning service returns 11 January 2027, Redis can restore the test checkpoint and at least one model pair works. Missing configuration produces a useful error without printing secrets.
 
-Suggested commit — `chore: establish local services and model configuration`
+**Verified** — Six offline tests passed. FastAPI returned 11 January 2027 and the temporary Redis checkpoint was removed. DeepSeek requested the expected echo tool and Qwen returned 4,096 finite values. No proprietary calls were made.
 
 ## 2. Answer one public question end to end
 
@@ -164,7 +164,7 @@ Use the [starter data](../mock-api/data.json) below as the expected baseline onl
 | 9 | Tom | Which shifts should I attend this week? | Only 13 January 08:00–16:30. The 14 January shift is cancelled. |
 | 10 | Lotte | Do I have any shifts this week? | No shifts listed for 11–17 January. |
 
-- [ ] Run the same questions against both profiles using the same prompts and starter state. Save actual answers, pass/fail, relevant tools and source IDs, latency and available usage or cost data in `docs/evaluation.md`. Exclude credentials and raw session IDs.
+- [ ] Evaluate the open-weight profile first. Only after approval, repeat the same questions with the proprietary profile using identical prompts and starter state. Save actual answers, pass/fail, relevant tools and source IDs, latency and available usage or cost data in `docs/evaluation.md`. Exclude credentials and raw session IDs.
 - [ ] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
 - [ ] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
 - [ ] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.

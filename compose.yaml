@@ -1,0 +1,51 @@
+services:
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    volumes:
+      - redis-data:/data
+
+  backend:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      MODEL_PROFILE: ${MODEL_PROFILE:-open}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      PLANNING_URL: ${PLANNING_URL:-http://127.0.0.1:8099}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - chroma-data:/app/.chroma
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 15s
+
+  planning:
+    image: python:3.12-slim
+    # The supplied API binds to loopback. Share it privately with FastAPI.
+    network_mode: service:backend
+    volumes:
+      - ./mock-api:/planning:ro
+    command: ["python", "/planning/api.py"]
+
+  gateway-check:
+    # Only this opt-in service receives the key. Normal startup uses no credits.
+    profiles: ["live"]
+    build: .
+    environment:
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      MODEL_PROFILE: ${MODEL_PROFILE:-open}
+    command: ["python", "-m", "backend.gateway_check"]
+
+volumes:
+  redis-data:
+  chroma-data:

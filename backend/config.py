@@ -1,0 +1,21 @@
+"""Shared model profiles for the API and the opt-in gateway check."""
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Keep chat and embedding IDs paired so a profile change switches both.
+PROFILES = {
+    "open": ("deepseek/deepseek-v4.1-flash-1214", "alibaba/qwen3-embedding-8b"),
+    "proprietary": ("openai/gpt-5.2", "voyage/voyage-4-large"),
+}
+
+
+def profile() -> str:
+    """Reject misspelled profile names before a request can incur charges."""
+    name = os.getenv("MODEL_PROFILE", "open")
+    if name not in PROFILES:
+        raise ValueError("Unknown MODEL_PROFILE. Choose open or proprietary.")
+    return name
