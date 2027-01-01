@@ -11,7 +11,7 @@ The setup target is 10 minutes with Python, Redis and a gateway key ready. On Wi
 If you already have the project, open the folder containing `test-accounts.json`. Otherwise, clone the repository with Git.
 
 ```sh
-git clone --branch dev https://github.com/sean-jesuharun/FlexPunt-Chatbot.git
+git clone https://github.com/sean-jesuharun/FlexPunt-Chatbot.git
 cd FlexPunt-Chatbot
 ```
 
