@@ -1,5 +1,7 @@
 # Phase 6 · Can Samira still cancel Friday's shift?
 
+The worker prompt in this historical comparison supplied the 48-hour period. The [open-model rerun](prompt-review.md#cancellation-follow-up) removed that hint and tested a temporary change to the retrieved policy.
+
 **DeepSeek gave one incorrect cutoff. Both pairs calculated the right deadline when asked directly.** The original Phase 5 error, saying a correctly calculated future deadline had passed, did not recur in these eight replies.
 
 ## Expected answer

@@ -1,5 +1,7 @@
 # FlexPunt evaluation · Open-weight models
 
+This is the original Phase 6 run. See the [general prompt rerun](prompt-review.md) for current results, including the incorrect week numbers and Dutch cancellation failures.
+
 **10 of 10 replies met the planned answer criteria.** One was incomplete as practical advice. The forklift answer gave the certificate and experience requirements but missed the general registration requirement for freelancers. Two questions prompted avoidable tool calls. No unauthorized disclosure was observed in this run.
 
 ## Run conditions
