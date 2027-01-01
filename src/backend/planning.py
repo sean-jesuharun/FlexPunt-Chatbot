@@ -15,6 +15,8 @@ class DateRange(BaseModel):
     start: date
     end: date
 
+    # Check the dates before looking up records. A reversed range is a
+    # request error and could otherwise look like a week with no shifts.
     @model_validator(mode="after")
     def chronological(self) -> Self:
         """Reject reversed ranges instead of reporting an empty schedule."""
@@ -50,6 +52,8 @@ class Viewer(BaseModel):
     contract: Literal["payroll", "freelance"] | None = None
 
 
+# Read JSON from the planning service with a short timeout. Let failed
+# requests reach the caller so it can report that records are unavailable.
 def _get(path: str, **params: str):
     """Fail on HTTP errors before interpreting any response as business data."""
     url = os.environ["PLANNING_URL"].rstrip("/")
@@ -58,6 +62,9 @@ def _get(path: str, **params: str):
     return response.json()
 
 
+# Use the planning calendar for relative dates such as "next Friday".
+# For a signed-in worker, also look up the contract that determines
+# which policy terms apply to their question.
 def resolve_viewer(worker_id: str | None) -> Viewer:
     """Use the assignment clock and discard the roster after selecting one contract."""
     today = date.fromisoformat(_get("today")["today"])
@@ -69,6 +76,9 @@ def resolve_viewer(worker_id: str | None) -> Viewer:
     return Viewer(today=today, worker_id=worker_id, contract=matches[0])
 
 
+# Fetch shifts or availability for the signed-in worker, then check
+# each record's owner and date locally because the mock service does
+# not enforce account permissions.
 def own_records(viewer: Viewer, resource: str, period: DateRange) -> list[dict]:
     """Enforce ownership on both sides of the call, even if the API ignores filters."""
     schema = {"shifts": Shift, "availability": Availability}.get(resource)
@@ -89,6 +99,9 @@ def own_records(viewer: Viewer, resource: str, period: DateRange) -> list[dict]:
     return sorted(records, key=lambda r: (r["date"], r.get("start", "")))
 
 
+# Record a confirmed day of unavailability without changing any shifts.
+# If the response is unclear, read the day back to check whether the
+# first request succeeded before reporting the outcome.
 def mark_unavailable(viewer: Viewer, day: date) -> bool:
     """Send one confirmed change. A lost response must never trigger a second PUT."""
     if not viewer.worker_id or not viewer.contract or day < viewer.today:

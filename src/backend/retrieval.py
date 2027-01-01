@@ -29,6 +29,9 @@ class Passage:
     valid_until: int = date.max.toordinal() + 1
 
 
+# Keep each vacancy's pay, requirements and contract details together
+# so search can return a complete job description. Other public files
+# stay whole to preserve related rules and tables.
 def read_public(folder: Path = DOCUMENTS / "public") -> list[Passage]:
     """Keep policy tables intact and split only the individual job descriptions."""
     splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[("##", "job")])
@@ -56,6 +59,9 @@ def read_public(folder: Path = DOCUMENTS / "public") -> list[Passage]:
     return passages
 
 
+# Combine public passages with dated internal policies. Give each
+# version its own period of validity so historical questions can use
+# older rules without bringing them into current answers.
 def read_documents(root: Path = DOCUMENTS) -> list[Passage]:
     """Derive exclusive policy end dates from the next version of each title."""
     files = sorted(root.rglob("*.md"))
@@ -91,6 +97,9 @@ def read_documents(root: Path = DOCUMENTS) -> list[Passage]:
     return passages
 
 
+# Build the Chroma filter for the viewer and requested date. Apply it
+# before ranking so restricted or outdated passages cannot take the
+# place of relevant results.
 def eligible(viewer: Viewer, as_of: date) -> dict:
     """Apply the same visibility and date rules to ranking and vacancy expansion."""
     roles = (
@@ -108,6 +117,8 @@ def eligible(viewer: Viewer, as_of: date) -> dict:
 class DocumentSearch:
     """Share a read-only index between turns, never a user's chat history."""
 
+    # Open the local Chroma store and keep the encoder ready for the first
+    # search. Deferring the embedding work avoids model calls at startup.
     def __init__(self, encoder: Embeddings, model: str, directory: str = ".chroma"):
         """Defer indexing until a question needs it so health checks stay free."""
         self.encoder = encoder
@@ -115,6 +126,9 @@ class DocumentSearch:
         self.client = chromadb.PersistentClient(path=directory)
         self.lock = Lock()
 
+    # Reuse stored vectors when the embedding model and passages match.
+    # Build missing vectors under a lock so simultaneous searches in this
+    # process do not pay to index the same documents twice.
     def _index(self, passages: list[Passage]) -> chromadb.Collection:
         """Isolate incompatible vectors by hashing the model and chunk contents."""
         revision = json.dumps([self.model, [asdict(p) for p in passages]])
@@ -147,6 +161,9 @@ class DocumentSearch:
                 raise ValueError("Index does not match source inventory")
         return collection
 
+    # Rank permitted passages by similarity to the question and check
+    # each match against the source files. When a vacancy matches, include
+    # the remaining jobs so the agent can answer requests for all openings.
     def search(
         self, query: str, viewer: Viewer, as_of: date | None = None
     ) -> list[Passage]:

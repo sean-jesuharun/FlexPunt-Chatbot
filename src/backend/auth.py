@@ -8,6 +8,9 @@ from fastapi import HTTPException, Request
 ACCOUNTS = Path(__file__).resolve().parents[2] / "test-accounts.json"
 
 
+# Match the bearer token to a test account before granting access to
+# worker records. A missing header allows public access, while invalid
+# credentials stop the request.
 def resolve_worker(request: Request) -> str | None:
     """Only the test-account mapping can supply an authenticated worker ID."""
     headers = request.headers.getlist("authorization")

@@ -13,6 +13,8 @@ PROFILES = {
 }
 
 
+# Select the chat and embedding pair from the environment, defaulting
+# to the open pair so local runs use the intended models.
 def profile() -> str:
     """Reject misspelled profile names before a request can incur charges."""
     name = os.getenv("MODEL_PROFILE", "open")
@@ -21,6 +23,8 @@ def profile() -> str:
     return name
 
 
+# Check the profile before connecting the live chatbot. This keeps
+# the proprietary pair reserved for deliberate comparison runs.
 def gateway_options() -> dict:
     """Allow only the approved open models and avoid automatic paid retries."""
     if profile() != "open":
@@ -28,6 +32,8 @@ def gateway_options() -> dict:
     return gateway_connection()
 
 
+# Load the gateway key and connection limits shared by both model
+# clients. Disable automatic retries to avoid paying for repeated calls.
 def gateway_connection() -> dict:
     """Share connection settings with the explicitly invoked comparison runner."""
     key = os.getenv("AI_GATEWAY_API_KEY", "").strip()

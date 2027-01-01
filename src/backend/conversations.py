@@ -13,12 +13,16 @@ History = list[dict[str, str]]
 MAX_MESSAGES = 8  # Four completed turns keep follow-up prompts small.
 
 
+# Combine the account or guest browser identity with the model profile
+# so switching accounts or models cannot carry conversation history over.
 def owner_key(worker_id: str | None, guest: str, profile: str) -> str:
     """Separate anonymous browsers, authenticated accounts and model profiles."""
     identity = f"worker:{worker_id}" if worker_id else f"guest:{guest}"
     return sha256(f"{profile}:{identity}".encode()).hexdigest()
 
 
+# Give the same response for an expired chat and a chat owned by
+# someone else so callers cannot tell which conversation IDs are valid.
 def unavailable() -> HTTPException:
     """Do not reveal whether another user's conversation exists."""
     return HTTPException(404, "Conversation unavailable. Please start a new chat.")
@@ -27,12 +31,17 @@ def unavailable() -> HTTPException:
 class Conversations:
     """Publish a checkpoint only after the agent has finished a successful turn."""
 
+    # Keep the Redis client for ownership checks and the checkpoint saver
+    # for messages. Convert the idle period to seconds for Redis expiry.
     def __init__(self, client: Redis, saver: BaseCheckpointSaver, minutes: int):
         """Keep the authorization record on the same idle timeout as history."""
         self.client = client
         self.saver = saver
         self.seconds = minutes * 60
 
+    # Open a new chat or restore the owner's latest messages. Hold the
+    # conversation lock while the caller handles the turn, then publish
+    # the recent history only if the caller finishes successfully.
     @contextmanager
     def turn(self, requested: UUID | None, owner: str):
         """Serialize turns and expose only the last checkpoint committed by this owner."""

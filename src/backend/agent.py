@@ -72,6 +72,9 @@ class Proposal(Answer):
     dutch: bool
 
 
+# Check the worker's confirmed hours before asking them to mark a day
+# unavailable. The preview warns that existing shifts still need release
+# by the planning team and leaves all records unchanged.
 def preview(viewer: Viewer, day: date, dutch: bool) -> Proposal:
     """Use verified shifts for the warning even if the model made no tool calls."""
     rows = own_records(viewer, "shifts", DateRange(start=day, end=day))
@@ -93,6 +96,8 @@ def preview(viewer: Viewer, day: date, dutch: bool) -> Proposal:
     )
 
 
+# Reuse the open model clients across requests to avoid rebuilding them
+# for every message. Each request still gets its own permissions and tools.
 @lru_cache(maxsize=1)
 def resources():
     """Cache only stateless clients. Never cache a worker-bound tool or agent."""
@@ -100,6 +105,9 @@ def resources():
     return model_clients(PROFILES["open"], options)
 
 
+# Pair the chat model that chooses tools with the embedding model that
+# ranks documents. Both use the supplied gateway connection so evaluations
+# can switch pairs without changing the live chat configuration.
 def model_clients(pair: tuple[str, str], options: dict):
     """Use the same client settings for live chat and isolated pair comparisons."""
     chat_id, embedding_id = pair
@@ -109,9 +117,15 @@ def model_clients(pair: tuple[str, str], options: dict):
     return ChatOpenAI(model=chat_id, **options), DocumentSearch(encoder, embedding_id)
 
 
+# Give every viewer a document search, then add personal lookups only
+# for a verified worker. The server binds those lookups to the account
+# before the model chooses which tool to call.
 def authorized_tools(viewer: Viewer, search: DocumentSearch) -> list:
     """Close over the verified identity so the model cannot supply a worker ID."""
 
+    # Send the model the passages this viewer can read for the requested
+    # date. Keep a separate copy keyed by passage ID so the backend can
+    # check the citations in the final answer.
     @tool(response_format="content_and_artifact")
     def search_documents(query: str, as_of_date: date | None = None):
         """Search authorized FlexPunt documents with English keywords.
@@ -124,12 +138,17 @@ def authorized_tools(viewer: Viewer, search: DocumentSearch) -> list:
         content = "\n\n".join(f"ID: {p.id}\n{p.text}" for p in passages)
         return content, {p.id: p.text for p in passages}
 
+    # Look up assigned shifts for the requested dates, including their
+    # status so the agent can distinguish cancelled work from shifts
+    # the worker still needs to attend.
     @tool(args_schema=DateRange, response_format="content_and_artifact")
     def get_my_shifts(start: date, end: date):
         """Read the current worker's shifts and their status from start through end, inclusive."""
         rows = own_records(viewer, "shifts", DateRange(start=start, end=end))
         return f"ID: shifts\n{json.dumps(rows)}", {"shifts": rows}
 
+    # Look up the days the worker has declared available or unavailable.
+    # A day without a shift tells us nothing about their availability.
     @tool(args_schema=DateRange, response_format="content_and_artifact")
     def get_my_availability(start: date, end: date):
         """Read the current worker's availability declarations from start through end, inclusive."""
@@ -144,6 +163,9 @@ def authorized_tools(viewer: Viewer, search: DocumentSearch) -> list:
     return tools
 
 
+# Prepare a fresh agent for this viewer using the planning date, role
+# and permitted tools. Cap tool calls so repeated lookups cannot keep
+# a single question running indefinitely.
 def build_agent(viewer: Viewer):
     """Include the assignment clock and contract, never the roster or credentials."""
     model, search = resources()
@@ -160,6 +182,9 @@ def build_agent(viewer: Viewer):
     )
 
 
+# Give the agent the recent conversation and check its reply against
+# the sources returned during this turn. Route proposed changes to a
+# preview and use a fallback when the reply cannot be verified.
 def answer_question(
     message: str, viewer: Viewer, history: History | None = None
 ) -> Answer:

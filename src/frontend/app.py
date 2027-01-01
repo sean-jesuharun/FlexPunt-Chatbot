@@ -11,6 +11,8 @@ st.set_page_config(page_title="FlexPunt · Chat", page_icon=":material/forum:")
 state = st.session_state
 
 
+# Build the demo selector from the test accounts. Show readable names
+# and keep the corresponding tokens in Streamlit for backend requests.
 def account_options() -> dict[str, str]:
     """Expose friendly fixture names in the selector and keep tokens server-side."""
     path = Path(__file__).resolve().parents[2] / "test-accounts.json"
@@ -24,6 +26,9 @@ def account_options() -> dict[str, str]:
     }
 
 
+# Start a clean session when the user changes accounts or opens a new
+# chat. Replace the HTTP client and clear pending actions so the next
+# user cannot inherit cookies or approve an earlier request.
 def reset_chat() -> None:
     """Discard the previous account's transcript, cookies, draft and thread together."""
     if "client" in state:
@@ -40,6 +45,9 @@ def reset_chat() -> None:
     state.generation = state.get("generation", 0) + 1
 
 
+# Send the new message with the current conversation ID so the backend
+# can resolve follow-ups. Keep the reply, sources and any pending
+# decision for the next screen refresh.
 def submit(message: str, token: str) -> None:
     """Send one turn, preserving the backend-issued ID only for this conversation."""
     state.action = None
@@ -73,6 +81,9 @@ def submit(message: str, token: str) -> None:
     st.rerun()
 
 
+# Send the worker's choice for the displayed proposal and remove its
+# buttons immediately. If the outcome is uncertain, direct the worker
+# to planning instead of automatically submitting the change again.
 def decide(token: str, confirm: bool) -> None:
     """Send one button decision without accepting an editable date or worker ID."""
     payload = {
@@ -105,6 +116,9 @@ def decide(token: str, confirm: bool) -> None:
     st.rerun()
 
 
+# Display the current account's conversation and route new messages
+# or button clicks to the backend. Show confirmation controls only
+# when a worker has a pending availability change.
 def main() -> None:
     """Render saved turns without repeating their HTTP calls on widget reruns."""
     if "client" not in state:

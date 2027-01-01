@@ -25,6 +25,9 @@ from backend.conversations import Conversations, owner_key
 from backend.planning import mark_unavailable, resolve_viewer
 
 
+# Write and read back a temporary conversation before accepting traffic.
+# This catches Redis setups that respond to a ping but cannot store
+# the history needed for follow-up questions.
 def verify_checkpoint(client: Redis, minutes: int = 30) -> RedisSaver:
     """Exercise the actual saver once at startup, then remove only our test thread."""
     saver = RedisSaver(redis_client=client, ttl={"default_ttl": minutes})
@@ -46,6 +49,9 @@ def verify_checkpoint(client: Redis, minutes: int = 30) -> RedisSaver:
     return saver
 
 
+# Validate the chat settings and prepare a shared conversation store
+# before FastAPI accepts requests. Close its Redis connection when
+# the application stops or setup fails.
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Verify Redis before serving requests and release the pool on shutdown."""
@@ -100,6 +106,9 @@ class Decision(BaseModel):
     confirm: StrictBool
 
 
+# Process the worker's decision once so repeated clicks cannot repeat
+# an update. Cancel discards the proposal. Confirm marks the worker
+# unavailable on the date stored by the server.
 @app.post("/availability/decision")
 def decide(
     request: Decision, worker_id: str | None = Depends(resolve_worker)
@@ -149,6 +158,9 @@ def decide(
         raise HTTPException(503, "Decision unverified. Contact planning.") from None
 
 
+# Run one message in the caller's conversation and save the visible
+# exchange. If the agent suggests an availability change, return an
+# expiring reference so the worker can review it before any update.
 @app.post("/chat")
 def chat(
     request: ChatRequest,
@@ -210,6 +222,8 @@ def chat(
     )
 
 
+# Check Redis and the planning clock so a local setup problem can be
+# traced to the affected service without spending model credits.
 @app.get("/health")
 def health() -> JSONResponse:
     """Report local dependencies independently, without invoking the gateway."""
