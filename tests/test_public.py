@@ -2,7 +2,6 @@
 
 from datetime import date
 from unittest.mock import Mock
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -120,15 +119,16 @@ def test_public_graph(client, monkeypatch):
     monkeypatch.setattr(agent, "DocumentSearch", Mock(return_value=search))
     agent.resources.cache_clear()
     try:
+        threads = set()
         for _ in range(2):
-            old = str(uuid4())
             reply = client.post(
                 "/chat",
-                json={"message": "Forklift?", "conversation_id": old},
+                json={"message": "Forklift?"},
             )
             assert reply.status_code == 200
-            assert reply.json()["conversation_id"] != old
+            threads.add(reply.json()["conversation_id"])
             assert reply.json()["sources"] == ["job-forklift-driver"]
+        assert len(threads) == 2
         assert len(seen) == 4
         assert "valid forklift certificate" in seen[-1]
         for forbidden in [

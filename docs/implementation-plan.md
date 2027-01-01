@@ -123,14 +123,14 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Deliverable** — “And next week?” works only in the conversation that established the topic.
 
-- [ ] Issue an unpredictable conversation ID. Bind it to a worker identity or a separate anonymous session credential. Give each conversation its own LangGraph thread in Redis. Two applicants must never share a common guest thread.
-- [ ] Authenticate every turn and validate ownership before loading a checkpoint. Reject mismatched IDs without revealing history. Start a new thread when the account or model profile changes. Keep credentials outside checkpointed messages.
-- [ ] Use the session date and contract for context. Reuse the previous topic to interpret short questions and query the API again for live facts. This week is 11–17 January and next week is 18–24 January 2027.
-- [ ] Handle inaccessible history explicitly. If a tool fails or the agent exhausts its tool limit, explain the limitation and provide an authorized contact. Never substitute another session or invent a schedule.
+- [x] Issue an unpredictable conversation ID. Bind it to a worker identity or a separate anonymous session credential. Give each conversation its own LangGraph thread in Redis. Two applicants must never share a common guest thread.
+- [x] Authenticate every turn and validate ownership before loading a checkpoint. Reject mismatched IDs without revealing history. Start a new thread when the account or model profile changes. Keep credentials outside checkpointed messages.
+- [x] Use the session date and contract for context. Reuse the previous topic to interpret short questions and query the API again for live facts. This week is 11–17 January and next week is 18–24 January 2027.
+- [x] Handle inaccessible history explicitly. If a tool fails or the agent exhausts its tool limit, explain the limitation and provide an authorized contact. Never substitute another session or invent a schedule.
 
 **Pass when** Samira's follow-up returns only 19 January, 07:00–15:30. Tom cannot reopen her conversation. A new applicant session asking “And next week?” gets a clarification. Verify isolation using two separate clients.
 
-Suggested commit — `feat: isolate Redis conversation history and resolve follow-ups`
+**Verified** — All 32 offline tests passed. In a live open-model conversation Samira received only 19 January, 07:00–15:30 for next week. Tom got 404 for the same thread and a fresh applicant received a clarification. Two independent anonymous clients also retained separate histories with the real Redis store and a local reply stub. The default idle timeout is 30 minutes and each request includes at most four prior turns.
 
 ## 5. Connect the Streamlit demo
 

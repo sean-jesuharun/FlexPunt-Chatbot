@@ -1,6 +1,6 @@
 # FlexPunt chatbot
 
-## Phase 3 · Applicant and worker chat API
+## Phase 4 · Private conversation history
 
 Install Docker Desktop with Linux containers and Compose v2 or later. From the
 repository root, copy `.env.example` to `.env` if needed. Set `AI_GATEWAY_API_KEY`
@@ -33,8 +33,7 @@ Open [FastAPI's interactive docs](http://127.0.0.1:8000/docs), expand
 
 Expect an answer mentioning a valid forklift certificate and at least one year
 of experience, a list of supporting passage IDs and a new conversation ID.
-Each turn is independent. An optional conversation UUID grants no access to
-earlier turns. Omit the authorization header for an applicant. Invalid credentials return
+Omit the authorization header for an applicant. Invalid credentials return
 401 and unexpected request fields return 422.
 
 ### Ask as a worker
@@ -46,13 +45,40 @@ in PowerShell, run the following from the host with the services running.
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat `
     -Headers @{Authorization = 'Bearer test-samira'} `
     -ContentType 'application/json' `
-    -Body '{"message":"Can I cancel my Friday shift?"}'
+    -Body '{"message":"When am I working this week?"}'
 ```
 
-Samira's confirmed shift on 15 January runs from 15:00 to 23:00. The answer
-should explain how to contact planning and the 48-hour rule. All tools are
+Samira has confirmed shifts on 12 and 15 January. All planning tools are
 read-only. For a policy comparison, ask about leave in 2025 versus 2027.
 Use `test-tom` to check freelance rules or `test-lotte` for an empty schedule.
+
+### Continue a conversation
+
+Send the returned `conversation_id` with the next message and the same Bearer
+token. For example, run these two turns together in PowerShell.
+
+```powershell
+$chat = @{
+    Method = 'Post'
+    Uri = 'http://127.0.0.1:8000/chat'
+    Headers = @{Authorization = 'Bearer test-samira'}
+    ContentType = 'application/json'
+}
+$first = Invoke-RestMethod @chat -Body '{"message":"When am I working this week?"}'
+$next = @{message = 'And next week?'; conversation_id = $first.conversation_id}
+Invoke-RestMethod @chat -Body ($next | ConvertTo-Json)
+```
+
+Expect only Tuesday 19 January, 07:00–15:30. Applicants must keep the
+HTTP-only guest cookie in the same browser or HTTP client. Omit the ID to
+start fresh when switching accounts or profiles. A missing, expired or
+foreign thread returns 404. A concurrent request on a busy thread returns 409.
+
+Redis stores a separate owner record and LangGraph checkpoints. Each model
+request includes up to four prior question and answer pairs. Each checkpoint
+expires after `CHAT_IDLE_MINUTES` (default 30) and each completed turn renews
+the owner record. The agent must fetch live facts again. Previous answers
+cannot supply source IDs for the current turn.
 
 The backend checks the token each turn, looks up the assignment date and selects
 the matching contract for workers. It filters returned planning data by owner
@@ -68,7 +94,7 @@ query. The API checks cited IDs against the current retrieval results. The
 model still has to judge whether the passages support each statement.
 
 **Data handling** — Use the fictional assessment data only. Indexing sends document
-text to the embedding provider. Live chat sends the question, selected passages
+text to the embedding provider. Live chat sends the question, recent conversation, selected passages
 and any relevant worker records to the chat provider through Vercel. The automated
 tests substitute local models and planning responses.
 
@@ -91,6 +117,8 @@ and the [implementation plan](docs/implementation-plan.md).
 | [backend/main.py](backend/main.py) | FastAPI lifecycle, temporary Redis checkpoint and local readiness checks |
 | [backend/config.py](backend/config.py) | Model pair definitions and profile validation |
 | [backend/auth.py](backend/auth.py) | Test credentials checked before model access |
+| [backend/conversations.py](backend/conversations.py) | Thread ownership, locking, Redis checkpoint reads and writes |
+| [tests/test_chat.py](tests/test_chat.py) | Client isolation, expiry, failed turns and fresh evidence |
 | [backend/planning.py](backend/planning.py) | Resolve contracts and validate the ownership, dates and fields of planning records |
 | [backend/retrieval.py](backend/retrieval.py) | Markdown splitting, policy versions and role-filtered cosine search |
 | [backend/agent.py](backend/agent.py) | Bounded LangChain agent, citation checks and human handoff |

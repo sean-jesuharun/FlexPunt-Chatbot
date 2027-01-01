@@ -16,6 +16,7 @@ services:
         condition: service_healthy
     environment:
       MODEL_PROFILE: ${MODEL_PROFILE:-open}
+      CHAT_IDLE_MINUTES: ${CHAT_IDLE_MINUTES:-30}
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       PLANNING_URL: ${PLANNING_URL:-http://127.0.0.1:8099}
