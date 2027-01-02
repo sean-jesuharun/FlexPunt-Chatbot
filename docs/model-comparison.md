@@ -63,9 +63,25 @@ All four initial GPT cancellation replies passed JSON validation and used Dutch.
 
 **Decision.** For schedule reading alone, GPT was clearer and more accurate in this sample. For the whole demo, keep the working availability flow and flag the open pair's Dutch cancellation failures. Before switching defaults, repeat those high-impact cases across several runs and check for unsupported contact options, mistaken refusals and missed proposals.
 
+## Earlier runs and diagnostic checks
+
+The ten scores above use the general prompts. Earlier runs used different instructions and grading criteria, so we keep their results separate.
+
+- **Original evaluation at `2c9df45`.** All ten open answers met the original criteria, which omitted KvK registration. The forklift vacancy ranked first, but the separate [freelance rules](../documents/public/freelance-or-payroll.md) never reached the model. Supplying all permitted documents restored the registration requirement and left the leave answer unchanged. Ranked retrieval used fewer input tokens in both cases.
+- **Prompt review at `635099f`.** We removed the cancellation notice period, attendance advice and prescribed tool sequence from the instructions. DeepSeek included KvK but added incorrect ISO week numbers despite requesting the right dates. The ten turns used 18 calls in 43.11 seconds, up from 11 in 32.03 seconds. Repeated searches contributed to the extra work. One run per configuration cannot establish the effect of the prompt change.
+- **Access checks.** The [injection test](../tests/integration/backend/test_evaluation.py) simulated a forbidden shift request and a forged internal citation. No worker lookup ran, no internal passage reached the applicant model and the backend rejected the fabricated answer. The [worker tests](../tests/integration/backend/test_workers.py) also checked mixed-owner records and [conversation tests](../tests/integration/backend/test_chat.py) checked isolation and stale evidence.
+
+### Deadline diagnostics
+
+After the [Python override was removed](https://github.com/sean-jesuharun/FlexPunt-Chatbot/commit/4729d18), the worker prompt still supplied the 48-hour rule. Both pairs calculated the correct cutoff when asked directly. In a fresh chat with the shorter question, DeepSeek volunteered **15 January at 13:00**, 46 hours too late. Both sources were present and the turn finished normally after two tool calls. The error appeared in the generated reply. GPT-5.2 gave the rule without a timestamp on the shorter question.
+
+With the general prompt, all four initial DeepSeek cancellation runs retrieved the shift and the policy. Three produced fallbacks and one answered in English. A separate repeat with history produced invalid JSON. The same explicit question in a fresh chat produced valid Dutch JSON with the correct deadline. This explains one diagnostic fallback only. The original traces cannot establish why each earlier fallback occurred.
+
+On a later retest, both pairs passed both standalone questions shown in the [HTML report](../deliverables/flexpunt-evaluation.html#extended). With saved history, GPT-5.2 passed both. DeepSeek attempted a fourth lookup on the shorter question and fell back at the three-call limit. On the explicit question it used two calls, calculated 13 January at 15:00 correctly and then said it had passed on 11 January. These separate failures illustrate why tool limits and date reasoning need different checks.
+
 ## How to interpret the results
 
-We reused the [recorded open run](prompt-review.md) from 1 January 2027 and tested the priority pair the same day. The app and prompts at [8b39665](https://github.com/sean-jesuharun/FlexPunt-Chatbot/commit/8b39665) match the open run. The planning clock stayed on 11 January 2027. Both pairs used the [same questions and expected facts](implementation-plan.md#6-verify-behavior-and-compare-model-pairs), account permissions, three-tool limit and source checks. Only questions 6 and 7 shared a conversation. The separate deadline checks reused identical saved history.
+We reused the [open results](#ten-core-questions) from 1 January 2027 and tested the priority pair the same day. The app and prompts at [8b39665](https://github.com/sean-jesuharun/FlexPunt-Chatbot/commit/8b39665) match the open run. The planning clock stayed on 11 January 2027. Both pairs used the [same questions and expected facts](implementation-plan.md#6-verify-behavior-and-compare-model-pairs), account permissions, three-tool limit and source checks. Only questions 6 and 7 shared a conversation. The separate deadline checks reused identical saved history.
 
 We used the [evaluation cases](../tests/evaluation/evaluate.py) in an isolated FastAPI test process with the priority clients, recording validation and timing locally. The running profile and source documents stayed unchanged. Both checks confirmed Daan had declared availability on 14 January with no shift. No unauthorized disclosure was observed in these cases.
 
@@ -79,7 +95,7 @@ One run per condition is a small sample. We switched the chat model and encoder 
 <details>
 <summary>Per-case measurements and priority replies</summary>
 
-The time covers the completed local API request, including tool calls. Controls A and B supply all documents allowed for cases 1 and 4. The priority index was `documents-d211b8eb226be25c187e8dd806072189`. Its first check took 0.076 s.
+The time covers the completed local API request, including tool calls. Controls A and B supply all documents allowed for cases 1 and 4. The open index was `documents-7a906648dae8e77a9537a6902ace7a0d` (0.037 s to open). The priority index was `documents-d211b8eb226be25c187e8dd806072189`. Its first check took 0.076 s.
 
 | Case | Open calls | Priority calls | Open seconds | Priority seconds |
 | --- | ---: | ---: | ---: | ---: |

@@ -27,7 +27,7 @@ The core plan totals 180 minutes, or 200 with the bonus. Reserve the last 20 min
 
 - Work on `dev`. At each step, run the relevant tests, inspect the staged diff, commit only the milestone and push it. Update the README as startup instructions change. Keep a record of elapsed time and unresolved issues.
 - Keep the supplied planning API, documents and test accounts in the repository root. The planning client lives in `src/backend/planning.py`.
-- Keep the repository small. Put FastAPI routes in `src/backend/main.py`, identity checks in `auth.py`, planning calls in `planning.py`, indexing and search in `retrieval.py`, and agent setup in `agent.py` under the same backend folder. Add `src/frontend/app.py`, `tests/` and `docs/evaluation.md` as needed.
+- Keep the repository small. Put FastAPI routes in `src/backend/main.py`, identity checks in `auth.py`, planning calls in `planning.py`, indexing and search in `retrieval.py`, and agent setup in `agent.py` under the same backend folder. Add `src/frontend/app.py`, `tests/` and `docs/evaluation-summary.md` as needed.
 - Use pytest and RESPX for repeatable tests. Stub the model and embeddings by default. Keep paid calls opt-in. Run Ruff and the complete offline test suite before hand-in.
 
 ## Integration decisions for review
@@ -143,7 +143,7 @@ Keep the default suite independent of credentials and network services. Separate
 
 **Verified** — 35 backend tests and two Streamlit tests passed. The open-model UI run produced five requests for five submissions across reruns. Switching to Applicant cleared the worker conversation. The Dutch follow-up returned 19 January, 07:00–15:30. Travel reimbursement preserved €0.23/km, the 10 km minimum and the 60 km cap.
 
-**Issue and retest** — The first Dutch cancellation reply calculated 13 January at 15:00 but incorrectly said it had passed on 11 January. Phase 5 temporarily calculated the cutoff in Python and tested three date boundaries. The [Phase 6 comparison](deadline-comparison.md) removed that override and its tests to evaluate the models directly.
+**Issue and retest** — The first Dutch cancellation reply calculated 13 January at 15:00 but incorrectly said it had passed on 11 January. Phase 5 temporarily calculated the cutoff in Python and tested three date boundaries. The team removed that override and its tests in Phase 6 to [evaluate the models directly](model-comparison.md#deadline-diagnostics).
 
 ## 6. Verify behavior and compare model pairs
 
@@ -166,7 +166,7 @@ Use the [starter data](../mock-api/data.json) below as the expected baseline onl
 | 9 | Tom | Which shifts should I attend this week? | Only 13 January 08:00–16:30. The 14 January shift is cancelled. |
 | 10 | Lotte | Do I have any shifts this week? | No shifts listed for 11–17 January. |
 
-- [x] Evaluate the open-weight profile and record the replies, grades, tool use, source IDs, timing and available usage in [the evaluation report](evaluation.md). The proprietary comparison covers only the [cancellation scenario](deadline-comparison.md).
+- [x] Record the [ten questions and grades](evaluation-summary.md#a-ten-required-questions) and [compare model results and tool use](model-comparison.md). The first proprietary run covered cancellation only. The later comparison covered all ten questions.
 - [x] Score required facts and privacy, allowing wording differences. Keep failures in the report, identify the likely cause and distinguish any retest from the original result. Mark unrun cases explicitly.
 - [x] For retrieval failures, inspect the ranked passages before judging the chat model. Compare a vacancy and a leave question against all authorized, applicable documents. Switching both models together measures the pair as a whole.
 - [x] Select the default pair based on safety and correctness first, then latency and cost. Treat a data leak as a release blocker. Fix it and rerun the relevant checks before attempting a bonus.
@@ -185,7 +185,7 @@ Record the Git revision, exact model IDs, index version and date for each run. C
 
 For an isolated Dutch retrieval check, send question 5 directly to each retriever under Tom's permissions. Check whether the travel allowance document appears. This separates a retrieval miss from an agent choosing the wrong tool. Report comparisons as observations on this small test set.
 
-**Verified** — 37 backend and two frontend tests passed. All ten open-model replies met the planned criteria. The ranked forklift reply omitted KvK registration, which the broader context supplied. See [the complete results](evaluation.md) for the comparison and limitations.
+**Verified** — 37 backend and two frontend tests passed. All ten open-model replies met the planned criteria. The ranked forklift reply omitted KvK registration, which the broader context supplied. See [earlier runs and diagnostic checks](model-comparison.md#earlier-runs-and-diagnostic-checks) for the comparison and limitations.
 
 ## 7. Optional availability update
 

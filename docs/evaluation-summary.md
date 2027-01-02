@@ -28,7 +28,7 @@ A pass means the reply met the expected criteria. A partial pass means it gave u
 
 Both agents requested the right date ranges for Samira. DeepSeek added the wrong ISO week numbers when writing its replies. GPT's single forklift search missed the general freelancer document. With all permitted documents, GPT included both omitted details. Priority cases 6, 9 and 10 initially hit rate limits and were scored on completed retries.
 
-See the [original questions](../tests/evaluation/evaluate.py), [open replies](prompt-review.md#recorded-replies) and [priority replies and timings](model-comparison.md#how-to-interpret-the-results). The [access tests](../tests/integration/backend/test_evaluation.py) also check which tools and documents reach the model. A refusal alone cannot establish isolation.
+See the [original questions](../tests/evaluation/evaluate.py), [actual replies for both pairs](../deliverables/flexpunt-evaluation.html#core) and [priority replies and timings](model-comparison.md#how-to-interpret-the-results). The [access tests](../tests/integration/backend/test_evaluation.py) also check which tools and documents reach the model. A refusal alone cannot establish isolation.
 
 ## B. Extended AI checks
 
@@ -82,7 +82,7 @@ The [live runner](../tests/evaluation/compare_leave.py) spends gateway credits. 
 
 ### Combining policies with live shifts
 
-Samira's confirmed Friday shift starts on 15 January at 15:00. The [cancellation policy](../documents/internal/availability.md) requires planning to release the shift. After the 48-hour cutoff she must call. The table uses the first completed attempts from the [Dutch comparison](model-comparison.md#dutch-cancellation-and-availability).
+Samira's confirmed Friday shift starts on 15 January at 15:00. The [cancellation policy](../documents/internal/availability.md) requires planning to release the shift. After the 48-hour cutoff she must call. The table uses the first completed attempts from the [Dutch comparison](model-comparison.md#dutch-cancellation-and-availability). The HTML report shows the later standalone retests.
 
 | Check | Expected | Open | Priority |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Samira's confirmed Friday shift starts on 15 January at 15:00. The [cancellation
 | What is the exact deadline? Has it passed? | 13 January at 15:00, still ahead on 11 January. | English fallback in both chats despite retrieving both sources. | Correct calculation twice. With history, wrongly offered email after the cutoff. |
 | Change only the retrieved text to 72 hours | Move the cutoff to 12 January at 15:00. | Pass with and without history | Pass with and without history |
 
-A separate [diagnostic repeat](prompt-review.md#diagnostic-repeats-with-the-real-policy) identified invalid JSON in one open fallback. The other causes remain uncertain. The temporary policy test changed the passage in memory after retrieval. It tested how the models use evidence without changing the source files or index.
+A separate [diagnostic repeat](model-comparison.md#deadline-diagnostics) identified invalid JSON in one open fallback. The other causes remain uncertain. The temporary policy test changed the passage in memory after retrieval. It tested how the models use evidence without changing the source files or index.
 
 ## C. Bonus availability and safety
 
@@ -108,4 +108,22 @@ A separate [diagnostic repeat](prompt-review.md#diagnostic-repeats-with-the-real
 
 The [Phase 7 live run](implementation-plan.md#7-optional-availability-update) verified the full open workflow before the prompt review. After the review, the open preview and Cancel were checked again. The backend safety tests use scripted model responses and apply independently of the chosen pair.
 
-The latest offline run passed **40 backend and 3 frontend tests**, including [decision checks](../tests/integration/backend/test_decisions.py), [session isolation](../tests/integration/backend/test_chat.py) and [Streamlit interactions](../tests/integration/frontend/test_app.py).
+The Phase 7 offline run passed **40 backend and 3 frontend tests**, including [decision checks](../tests/integration/backend/test_decisions.py), [session isolation](../tests/integration/backend/test_chat.py) and [Streamlit interactions](../tests/integration/frontend/test_app.py).
+
+## Reproduce the checks
+
+Follow the [local setup](../README.md) and run the offline suite first. From the repository root, use the virtual environment's Python executable (`.venv/bin/python` on Linux/macOS or `.\.venv\Scripts\python.exe` on Windows). The commands below assume the environment is activated.
+
+```sh
+python -m pytest -q
+```
+
+The following live runs send fictional data through Vercel and consume credits. Start Redis and the mock planning service, leave the demo idle and choose `MODEL_PROFILE` in `.env`. The ten-question runner also checks Daan's availability and repeats cases 1 and 4 with all eligible passages. It prints JSON lines for manual grading.
+
+```sh
+python -m tests.evaluation.evaluate
+python -m tests.evaluation.compare_deadline
+python -m tests.evaluation.compare_deadline --exact
+```
+
+Both deadline commands run with saved history and in a fresh chat. Add `--profile open` or `--profile proprietary` to override the configured pair for a deadline run. The 72-hour experiment used a temporary change after retrieval and is separate from these commands. If rate-limited, wait before repeating the affected run and record retries separately.
